@@ -1,0 +1,2645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ORBIT 轨道日志 — 在代码与想象之间，记录思想的轨道</title>
+<meta name="description" content="ORBIT 轨道日志是一份关于设计、工程与 AI 的独立博客。每周一篇经得起重读的长文。">
+<meta name="theme-color" content="#050812">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050812'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%234c67ff'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5' fill='none' stroke='%23b9ccff' stroke-width='1.5' transform='rotate(-28 16 16)'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+/* ============================================================
+   ORBIT — Design tokens
+   ============================================================ */
+:root{
+  --ink:#0a0d17;
+  --ink-2:#1b2130;
+  --paper:#f3f4f7;
+  --paper-2:#fbfbfc;
+  --cobalt:#2338c9;
+  --cobalt-2:#4c67ff;
+  --cobalt-3:#8ea8ff;
+  --navy:#050812;
+  --navy-2:#0a1022;
+  --line:rgba(10,13,23,.12);
+  --line-soft:rgba(10,13,23,.07);
+  --muted:#5d6476;
+  --muted-2:#858c9d;
+  --line-l:rgba(255,255,255,.11);
+  --muted-l:rgba(203,213,240,.64);
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --display:"Helvetica Neue","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Arial,sans-serif;
+  --serif:"Songti SC","STSong","Noto Serif SC",Georgia,"Times New Roman",serif;
+  --mono:"SFMono-Regular",ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --ease:cubic-bezier(.22,.68,.26,1);
+  --ease-spring:cubic-bezier(.22,.86,.28,1.08);
+  --shadow-s:0 10px 28px rgba(20,30,70,.08);
+  --shadow-m:0 24px 64px rgba(20,30,70,.11);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+  --dots-dark:radial-gradient(rgba(160,185,255,.16) 1px,transparent 1.2px);
+  --dots-light:radial-gradient(rgba(22,34,80,.16) 1px,transparent 1.2px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:96px;-webkit-text-size-adjust:100%}
+html.reader-open{overflow:hidden}
+body{
+  margin:0;
+  background:var(--navy);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.7;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+}
+body::selection{background:var(--cobalt);color:#fff}
+::selection{background:var(--cobalt);color:#fff}
+a{color:inherit}
+button{font-family:inherit}
+img,svg,canvas{display:block}
+:focus-visible{outline:2px solid var(--cobalt-2);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.ico{width:1em;height:1em;flex:none}
+.skip-link{position:fixed;top:10px;left:16px;z-index:200;background:#fff;color:var(--ink);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;text-decoration:none;transform:translateY(-160%);transition:transform .25s var(--ease);box-shadow:var(--shadow-s)}
+.skip-link:focus{transform:none}
+
+/* ============================================================
+   Scroll progress, nav, side rail, to-top
+   ============================================================ */
+.scroll-progress{position:fixed;top:0;left:0;height:2px;width:0;z-index:150;background:linear-gradient(90deg,var(--cobalt),#7d96ff 60%,#c2d1ff);box-shadow:0 0 12px rgba(100,130,255,.5);transition:width .08s linear}
+.site-nav{
+  position:fixed;top:16px;left:50%;transform:translateX(-50%);
+  width:min(1240px,calc(100% - 32px));z-index:90;
+  display:flex;align-items:center;justify-content:space-between;gap:18px;
+  padding:8px 10px 8px 18px;border-radius:999px;
+  color:#fff;background:rgba(8,12,24,.62);
+  border:1px solid rgba(255,255,255,.11);
+  -webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);
+  box-shadow:0 14px 40px rgba(2,6,20,.18), inset 0 1px 0 rgba(255,255,255,.07);
+  transition:background .35s var(--ease),box-shadow .35s var(--ease),top .35s var(--ease);
+}
+.site-nav.is-scrolled{background:rgba(7,10,20,.84);box-shadow:0 18px 50px rgba(2,6,20,.28), inset 0 1px 0 rgba(255,255,255,.07)}
+.brand{display:inline-flex;align-items:center;gap:10px;color:inherit;text-decoration:none;flex:none;background:none;border:0;padding:0;cursor:pointer}
+.brand-mark{width:28px;height:28px;flex:none;color:#fff;transition:transform .5s var(--ease-spring)}
+.brand:hover .brand-mark{transform:rotate(-18deg) scale(1.06)}
+.brand-word{display:flex;flex-direction:column;line-height:1;text-align:left}
+.brand-word b{font-family:var(--display);font-size:15px;font-weight:700;letter-spacing:.17em;color:inherit}
+.brand-word small{margin-top:4px;font-size:9px;font-weight:500;letter-spacing:.24em;color:rgba(255,255,255,.46)}
+.brand--ink{color:var(--ink)}
+.brand--ink .brand-mark{color:var(--ink)}
+.brand--ink .brand-word small{color:var(--muted-2)}
+.nav-links{display:flex;align-items:center;gap:2px}
+.nav-links a{position:relative;padding:10px 14px;border-radius:999px;color:rgba(235,241,255,.68);font-size:13.5px;letter-spacing:.02em;text-decoration:none;transition:color .22s,background .22s}
+.nav-links a:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-links a.is-active{color:#fff}
+.nav-links a.is-active::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;border-radius:50%;background:#8ea8ff;transform:translateX(-50%);box-shadow:0 0 8px #8ea8ff}
+.nav-actions{display:flex;align-items:center;gap:8px}
+.nav-search{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 10px 0 13px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:rgba(235,241,255,.72);font-size:12.5px;cursor:pointer;transition:background .22s,border-color .22s,color .22s}
+.nav-search:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2);color:#fff}
+.nav-search .ico{font-size:15px}
+.nav-search kbd{font:600 9.5px var(--mono);padding:3px 5px;border-radius:5px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.66);letter-spacing:.02em}
+.nav-cta{display:inline-flex;align-items:center;height:38px;padding:0 17px;border-radius:999px;background:#fff;color:#080c18;font-size:12.5px;font-weight:600;text-decoration:none;letter-spacing:.01em;transition:background .22s,box-shadow .22s,transform .22s var(--ease)}
+.nav-cta:hover{background:#e9eeff;transform:translateY(-1px);box-shadow:0 0 0 4px rgba(120,145,255,.16),0 8px 20px rgba(60,90,255,.25)}
+.menu-toggle{display:none;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.05);color:#fff;cursor:pointer;place-items:center}
+.menu-toggle:hover{background:rgba(255,255,255,.12)}
+.menu-toggle .ico{font-size:17px}
+.mobile-menu{
+  position:absolute;top:calc(100% + 10px);left:0;right:0;
+  padding:12px;border-radius:24px;color:#fff;
+  background:rgba(8,12,24,.95);border:1px solid rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+  box-shadow:0 28px 70px rgba(0,0,0,.45);
+  opacity:0;visibility:hidden;transform:translateY(-8px) scale(.985);transform-origin:top center;
+  transition:opacity .25s var(--ease),transform .3s var(--ease),visibility .25s;
+}
+.mobile-menu.is-open{opacity:1;visibility:visible;transform:none}
+.mobile-menu a.m-link{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-radius:14px;color:rgba(235,241,255,.85);font-size:15px;text-decoration:none}
+.mobile-menu a.m-link:hover{background:rgba(255,255,255,.07);color:#fff}
+.mobile-menu a.m-link span{font:500 10px var(--mono);color:rgba(190,202,235,.42);letter-spacing:.08em}
+.mobile-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+.mobile-actions button,.mobile-actions a{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.05);color:#fff;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.mobile-actions a{background:#fff;color:#080c18;border-color:#fff}
+
+.side-rail{position:fixed;left:26px;top:50%;transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:15px;mix-blend-mode:difference;color:#fff}
+.side-rail a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;opacity:.48;transition:opacity .25s}
+.side-rail a i{display:block;width:13px;height:1.5px;background:currentColor;border-radius:2px;transition:width .35s var(--ease)}
+.side-rail a span{font:600 9.5px var(--mono);letter-spacing:.08em}
+.side-rail a:hover{opacity:.9}
+.side-rail a.is-active{opacity:1}
+.side-rail a.is-active i{width:28px}
+.to-top{position:fixed;right:22px;bottom:22px;z-index:80;width:44px;height:44px;border-radius:50%;border:1px solid rgba(10,13,23,.1);background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px rgba(15,24,60,.16);opacity:0;visibility:hidden;transform:translateY(10px) scale(.94);transition:opacity .3s,visibility .3s,transform .35s var(--ease),background .25s,color .25s}
+.to-top.is-visible{opacity:1;visibility:visible;transform:none}
+.to-top:hover{background:var(--ink);color:#fff;border-color:var(--ink);transform:translateY(-2px)}
+.to-top .ico{font-size:16px}
+
+/* ============================================================
+   Hero — deep space, particle globe, curved horizon
+   ============================================================ */
+.hero{
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:100vh;min-height:100svh;display:flex;align-items:center;justify-content:center;
+  padding:148px 24px 168px;text-align:center;color:#fff;
+  background:
+    radial-gradient(110% 82% at 50% 108%,#1b348f 0%,#0b163c 30%,#050812 64%),
+    #050812;
+}
+#cosmos{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero-vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:
+  radial-gradient(60% 44% at 50% 46%,transparent 0%,rgba(5,8,18,.2) 68%,rgba(5,8,18,.62) 100%),
+  linear-gradient(180deg,rgba(5,8,18,.42) 0%,transparent 24%);
+}
+.hero::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background-image:var(--dots-dark);background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(70% 56% at 50% 33%,#000 0%,transparent 78%);
+  mask-image:radial-gradient(70% 56% at 50% 33%,#000 0%,transparent 78%);
+  opacity:.5;
+}
+.hero-inner{position:relative;z-index:4;width:min(1120px,100%);display:flex;flex-direction:column;align-items:center}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:10px;margin:0 0 30px;
+  padding:7px 15px 7px 12px;border-radius:999px;
+  border:1px solid rgba(160,185,255,.22);background:rgba(13,22,54,.48);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font:500 10.5px/1 var(--mono);letter-spacing:.13em;color:#bbc9f2;text-transform:uppercase;
+}
+.pulse-dot{width:6px;height:6px;border-radius:50%;background:#8ea8ff;box-shadow:0 0 0 4px rgba(127,155,255,.16);animation:pulse 2.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 3px rgba(127,155,255,.2);opacity:1}50%{box-shadow:0 0 0 7px rgba(127,155,255,0);opacity:.65}}
+.hero h1{
+  margin:0;font-family:var(--display);
+  font-size:clamp(38px,8.2vw,108px);line-height:1.07;font-weight:700;letter-spacing:-.045em;
+  color:#fff;text-wrap:balance;
+}
+.hero h1 .line{display:block}
+.hero h1 .line:first-child{font-weight:600;color:#f2f5ff}
+.accent-word{
+  position:relative;display:inline-block;
+  background:linear-gradient(100deg,#ffffff 4%,#c2d2ff 30%,#7794ff 58%,#dde6ff 96%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 26px rgba(84,118,255,.4));
+}
+.accent-word::after{
+  content:"";position:absolute;left:2%;right:2%;bottom:-.02em;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,transparent,#5f7dff 16%,#cddaff 52%,#5f7dff 84%,transparent);
+  opacity:.8;
+}
+.accent-word .spark{
+  position:absolute;bottom:-.075em;left:8%;width:.12em;height:.12em;min-width:6px;min-height:6px;border-radius:50%;
+  background:#fff;box-shadow:0 0 14px 3px #8aa5ff;animation:travel 5.5s cubic-bezier(.5,0,.5,1) infinite;
+}
+@keyframes travel{0%{left:8%;opacity:0}8%{opacity:1}92%{opacity:1}100%{left:88%;opacity:0}}
+.hero-sub{margin:26px auto 0;max-width:640px;font-size:clamp(14.5px,1.25vw,17.5px);line-height:1.9;color:#aab6d6;letter-spacing:.01em;text-wrap:pretty}
+.hero-sub span{display:inline-block}
+.hero-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:36px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 26px;border-radius:999px;font-size:14px;font-weight:600;letter-spacing:.01em;text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform .28s var(--ease),background .25s,box-shadow .28s,color .25s,border-color .25s}
+.btn .ico{font-size:16px;transition:transform .28s var(--ease)}
+.btn-primary{background:#fff;color:#080c18;box-shadow:0 12px 38px rgba(85,120,255,.34), inset 0 -1px 0 rgba(10,13,23,.1)}
+.btn-primary:hover{transform:translateY(-2px);background:#edf1ff;box-shadow:0 18px 48px rgba(85,120,255,.48)}
+.btn-primary:hover .ico{transform:translateY(3px)}
+.btn-ghost{color:#e8edff;border:1px solid rgba(170,190,255,.25);background:rgba(12,20,48,.46);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.btn-ghost:hover{background:rgba(41,62,140,.46);border-color:rgba(170,190,255,.48);transform:translateY(-2px)}
+.btn-ghost:hover .ico{transform:translateX(3px)}
+.hero-meta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 18px;margin-top:30px;font-size:11.5px;letter-spacing:.04em;color:#7f8db0}
+.hero-meta b{color:#dde5ff;font-weight:600;margin-right:3px;letter-spacing:.02em}
+.hero-meta .sep{width:3px;height:3px;border-radius:50%;background:rgba(160,180,240,.42)}
+.hero-coord{position:absolute;z-index:4;bottom:152px;font:500 9.5px var(--mono);letter-spacing:.17em;color:rgba(150,170,220,.5);text-transform:uppercase;pointer-events:none}
+.hero-coord--l{left:38px}
+.hero-coord--r{right:38px}
+.hero-horizon{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:clamp(112px,13.5vw,182px);z-index:5;pointer-events:none}
+.scroll-cue{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:5px;color:#29304a;font:600 9.5px var(--mono);letter-spacing:.18em;text-decoration:none;transition:color .25s}
+.scroll-cue:hover{color:var(--cobalt)}
+.scroll-cue .ico{font-size:14px;animation:nudge 2.2s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+
+/* ============================================================
+   Paper world — shared editorial system
+   ============================================================ */
+.paper-wrap{
+  position:relative;overflow:hidden;color:var(--ink);
+  background:linear-gradient(180deg,#f3f4f7 0%,#f5f6f8 34%,#eef0f4 67%,#f2f3f6 100%);
+}
+.paper-wrap::before{content:"";position:absolute;right:-12%;top:2%;width:720px;height:720px;border-radius:50%;background:radial-gradient(circle,rgba(76,103,255,.12),transparent 65%);pointer-events:none}
+.paper-wrap::after{content:"";position:absolute;left:-14%;top:50%;width:760px;height:760px;border-radius:50%;background:radial-gradient(circle,rgba(240,170,130,.17),transparent 66%);pointer-events:none}
+.paper-grid{
+  position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:var(--dots-light);background-size:28px 28px;
+  -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.22) 30%,rgba(0,0,0,.55) 62%,rgba(0,0,0,.3) 100%);
+  mask-image:linear-gradient(180deg,rgba(0,0,0,.75) 0%,rgba(0,0,0,.22) 30%,rgba(0,0,0,.55) 62%,rgba(0,0,0,.3) 100%);
+}
+.section{position:relative;z-index:1;padding:108px 0}
+.section-inner{width:min(1180px,calc(100% - 48px));margin:0 auto}
+.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;margin-bottom:50px}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;margin:0 0 20px;font:600 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--cobalt)}
+.eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px rgba(35,56,201,.12);flex:none}
+.eyebrow em{font-style:normal;font-weight:500;letter-spacing:.13em;color:var(--muted-2);margin-left:2px}
+.eyebrow.on-dark{color:#9db4ff}
+.eyebrow.on-dark::before{box-shadow:0 0 0 4px rgba(125,150,255,.15)}
+.eyebrow.on-dark em{color:rgba(185,198,235,.42)}
+.section-title{margin:0;font-size:clamp(31px,4.15vw,54px);line-height:1.18;letter-spacing:-.038em;font-weight:600;color:var(--ink);text-wrap:balance}
+.serif{font-family:var(--serif);font-weight:600;letter-spacing:-.025em}
+.nowrap{white-space:nowrap}
+.section-side{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:12px;padding-bottom:4px}
+.section-copy{margin:0;max-width:310px;font-size:13.5px;line-height:1.85;color:var(--muted);text-align:right}
+.link-pill{display:inline-flex;align-items:center;gap:9px;flex:none;padding:12px 18px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:12.5px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.52);transition:background .25s,border-color .25s,color .25s,box-shadow .3s,transform .3s var(--ease)}
+.link-pill .ico{font-size:14px;transition:transform .28s var(--ease)}
+.link-pill:hover{background:#fff;border-color:rgba(35,56,201,.3);color:var(--cobalt);box-shadow:var(--shadow-s);transform:translateY(-2px)}
+.link-pill:hover .ico{transform:translateX(3px)}
+
+/* Reveal on scroll */
+.js .reveal{opacity:0;transform:translateY(26px);transition:opacity .85s var(--ease) var(--d,0s),transform .85s var(--ease) var(--d,0s)}
+.js .reveal.in{opacity:1;transform:none}
+
+/* ============================================================
+   01 — Featured essays
+   ============================================================ */
+.section-latest{padding-top:110px}
+.featured-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px;align-items:stretch}
+.feature-card{
+  position:relative;display:flex;flex-direction:column;overflow:hidden;
+  background:#fff;border:1px solid var(--line-soft);border-radius:28px;
+  color:inherit;text-decoration:none;box-shadow:0 18px 50px rgba(25,36,80,.06);
+  transition:transform .45s var(--ease),box-shadow .45s var(--ease),border-color .3s;
+}
+.feature-card:hover{transform:translateY(-6px);box-shadow:0 34px 84px rgba(25,36,80,.13);border-color:rgba(35,56,201,.2)}
+.feature-visual{
+  position:relative;height:376px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(120% 110% at 16% 8%,#5876ff 0%,#2138be 32%,#0b1750 66%,#070c24 100%);
+}
+.feature-visual::before{
+  content:"";position:absolute;inset:0;z-index:0;
+  background-image:radial-gradient(rgba(190,208,255,.26) 1px,transparent 1.2px);background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(140deg,#000,transparent 74%);mask-image:linear-gradient(140deg,#000,transparent 74%);opacity:.75;
+}
+.feature-visual::after{content:"";position:absolute;inset:0;z-index:0;background-image:var(--grain);opacity:.15;mix-blend-mode:soft-light;pointer-events:none}
+.canvas-window{
+  position:absolute;left:6.5%;top:11%;width:69%;height:83%;z-index:2;overflow:hidden;
+  background:#f7f4ed;color:#111522;border-radius:14px;
+  box-shadow:0 32px 64px rgba(2,6,20,.48),0 2px 0 rgba(255,255,255,.2) inset;
+  transform:rotate(-1.6deg);transition:transform .65s var(--ease);
+}
+.feature-card:hover .canvas-window{transform:rotate(-.6deg) translateY(-5px)}
+.cw-bar{height:34px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid rgba(10,13,23,.08);background:#efebe2}
+.cw-dot{width:7px;height:7px;border-radius:50%;background:#c9c3b7}
+.cw-dot.r{background:#e8a18c}.cw-dot.y{background:#e8c470}.cw-dot.g{background:#8cbd95}
+.cw-file{margin-left:7px;font:500 9.5px var(--mono);color:#757066;white-space:nowrap}
+.cw-live{margin-left:auto;display:flex;align-items:center;gap:5px;font:600 8.5px var(--mono);letter-spacing:.06em;color:#2f7250;white-space:nowrap}
+.cw-live::before{content:"";width:5px;height:5px;border-radius:50%;background:#3d9d69}
+.cw-body{padding:20px 24px 18px}
+.cw-kicker{font:600 8.5px var(--mono);letter-spacing:.16em;color:var(--cobalt);margin-bottom:9px}
+.cw-title{margin:0 0 11px;font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.28;letter-spacing:-.025em}
+.cw-lines{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.cw-lines i{display:block;height:4px;border-radius:4px;background:rgba(17,21,34,.1)}
+.cw-lines i:nth-child(1){width:100%}.cw-lines i:nth-child(2){width:92%}.cw-lines i:nth-child(3){width:97%}.cw-lines i:nth-child(4){width:66%}
+.cw-quote{font-family:var(--serif);font-size:13px;line-height:1.7;font-weight:600;color:#151a2a;background:linear-gradient(180deg,transparent 54%,rgba(76,103,255,.24) 54%);padding:0 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.cw-foot{display:flex;justify-content:space-between;align-items:center;margin-top:15px;padding-top:10px;border-top:1px solid rgba(10,13,23,.08);font:500 8.5px var(--mono);color:#8d877c;letter-spacing:.04em}
+.note-card{
+  position:absolute;right:4%;top:11%;width:164px;z-index:3;padding:14px 14px 12px;border-radius:13px;
+  background:rgba(255,255,255,.93);color:#121728;box-shadow:0 20px 44px rgba(2,6,20,.36);
+  transform:rotate(2.6deg);animation:floaty 6.5s ease-in-out infinite;
+}
+.note-card::before{content:"";position:absolute;left:14px;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:#ffc857}
+.note-head{display:flex;align-items:center;gap:6px;margin-bottom:8px;font:600 8.5px var(--mono);letter-spacing:.09em;color:#94701d;text-transform:uppercase}
+.note-head i{width:5px;height:5px;border-radius:50%;background:#ffc857}
+.note-card p{margin:0;font-family:var(--serif);font-size:14px;line-height:1.6;font-weight:600}
+.note-card small{display:block;margin-top:9px;font-size:9.5px;color:#6d7385}
+@keyframes floaty{0%,100%{transform:rotate(2.6deg) translateY(0)}50%{transform:rotate(1.8deg) translateY(-7px)}}
+.prompt-bar{
+  position:absolute;left:50%;bottom:17px;z-index:4;transform:translateX(-50%);
+  display:flex;align-items:center;gap:9px;width:min(72%,430px);padding:8px 9px 8px 10px;border-radius:999px;
+  background:rgba(9,14,32,.76);border:1px solid rgba(180,200,255,.2);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:#dbe4ff;
+  box-shadow:0 14px 34px rgba(2,6,20,.36);
+  transition:transform .45s var(--ease),border-color .3s;
+}
+.feature-card:hover .prompt-bar{transform:translateX(-50%) translateY(-4px);border-color:rgba(180,200,255,.42)}
+.prompt-spark{width:21px;height:21px;border-radius:50%;display:grid;place-items:center;flex:none;background:linear-gradient(135deg,#4c67ff,#94aaff);color:#fff}
+.prompt-spark .ico{font-size:11px}
+.prompt-bar span{font-size:11px;color:#c5d1f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.prompt-bar kbd{margin-left:auto;flex:none;font:600 8.5px var(--mono);padding:4px 7px;border-radius:7px;background:rgba(255,255,255,.1);color:#cbd6f5;letter-spacing:.03em}
+.feature-body{display:flex;flex-direction:column;flex:1;padding:28px 34px 28px}
+.meta-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px 10px;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:.02em}
+.meta-row .cat{color:var(--cobalt);font-weight:600}
+.meta-row .dot{width:3px;height:3px;border-radius:50%;background:#a5abbb;flex:none}
+.feature-body h3{margin:13px 0 11px;font-size:clamp(24px,2.45vw,34px);line-height:1.28;letter-spacing:-.032em;font-weight:600;color:var(--ink);text-wrap:balance;transition:color .25s}
+.feature-card:hover .feature-body h3{color:var(--cobalt)}
+.feature-body > p{margin:0;color:var(--muted);font-size:14px;line-height:1.86}
+.feature-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:auto;padding-top:22px}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{padding:6px 10px;border-radius:999px;background:#f1f3f8;border:1px solid rgba(10,13,23,.05);font:500 10.5px var(--mono);color:#4b546d;white-space:nowrap}
+.read-link{display:inline-flex;align-items:center;gap:9px;flex:none;font-size:12.5px;font-weight:600;color:var(--ink)}
+.arrow-circle{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--ink);color:#fff;transition:background .3s,transform .35s var(--ease)}
+.arrow-circle .ico{font-size:14px}
+.feature-card:hover .arrow-circle{background:var(--cobalt);transform:translate(2px,-2px)}
+
+.side-list{display:flex;flex-direction:column;gap:22px}
+.side-card{
+  flex:1;display:grid;grid-template-columns:minmax(0,1fr) 94px;gap:16px;align-items:center;
+  padding:21px 21px 19px 22px;border-radius:24px;color:inherit;text-decoration:none;
+  background:rgba(255,255,255,.62);border:1px solid var(--line-soft);
+  transition:transform .38s var(--ease),background .3s,border-color .3s,box-shadow .38s var(--ease);
+}
+.side-card:hover{background:#fff;border-color:rgba(35,56,201,.22);box-shadow:0 20px 46px rgba(22,34,80,.09);transform:translateY(-3px)}
+.side-copy{min-width:0}
+.side-card .meta-row{font-size:10.5px;gap:6px 8px}
+.side-card .idx{font:600 10px var(--mono);color:var(--muted-2);letter-spacing:.06em}
+.side-card h3{margin:7px 0 6px;font-size:18.5px;line-height:1.42;letter-spacing:-.022em;font-weight:600;color:var(--ink);transition:color .25s;text-wrap:balance}
+.side-card:hover h3{color:var(--cobalt)}
+.side-card p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.72;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.side-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font:500 10px var(--mono);color:var(--muted-2);letter-spacing:.02em}
+.side-foot .mini-arrow{display:inline-flex;color:var(--ink);transition:transform .3s var(--ease),color .25s}
+.side-card:hover .mini-arrow{color:var(--cobalt);transform:translate(2px,-2px)}
+.side-art{position:relative;width:94px;height:94px;border-radius:18px;overflow:hidden;flex:none;isolation:isolate;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 10px 24px rgba(15,25,70,.12);transition:transform .5s var(--ease)}
+.side-card:hover .side-art{transform:scale(1.045) rotate(1.5deg)}
+.art-ai{background:radial-gradient(circle at 22% 18%,#8ea8ff 0%,transparent 46%),linear-gradient(145deg,#0b1436,#1a2d78)}
+.art-ai::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(200,215,255,.4) 1px,transparent 1.2px);background-size:11px 11px;opacity:.5}
+.art-ai::after{content:"";position:absolute;width:58px;height:34px;left:18px;top:30px;border-radius:10px 10px 10px 3px;border:1px solid rgba(220,230,255,.65);background:rgba(255,255,255,.08);box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.art-ai b{position:absolute;left:25px;top:39px;z-index:2;font:700 10px var(--mono);letter-spacing:.1em;color:#eaf0ff}
+.art-design{background:linear-gradient(145deg,#e6ebff,#f8dac9)}
+.art-design::before{content:"";position:absolute;width:46px;height:46px;left:24px;top:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7f9bff,#2338c9 58%,#142079);box-shadow:0 10px 20px rgba(35,56,201,.3)}
+.art-design::after{content:"";position:absolute;width:62px;height:62px;left:16px;top:16px;border-radius:50%;border:1px solid rgba(35,56,201,.35);border-left-color:transparent;transform:rotate(-24deg)}
+.art-build{background:linear-gradient(150deg,#0e1730,#0a1022)}
+.art-build::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 15%,rgba(76,103,255,.45),transparent 55%)}
+.art-build::after{content:"</>";position:absolute;inset:0;display:grid;place-items:center;font:700 21px var(--mono);letter-spacing:-.1em;color:#a9bcff;text-shadow:0 0 18px rgba(110,140,255,.6)}
+
+/* ============================================================
+   02 — Topic bento
+   ============================================================ */
+.section-topics{padding-top:96px}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px}
+.bento-card{
+  position:relative;display:flex;flex-direction:column;overflow:hidden;isolation:isolate;
+  min-height:390px;padding:25px;border-radius:28px;color:#fff;text-decoration:none;
+  border:1px solid rgba(255,255,255,.12);
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease);
+}
+.bento-card:hover{transform:translateY(-6px);box-shadow:0 32px 74px rgba(15,24,60,.2)}
+.bento-card::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(440px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.16),transparent 46%);
+  opacity:0;transition:opacity .4s;
+}
+.bento-card:hover::after{opacity:1}
+.bento-card.is-light::after{background:radial-gradient(440px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.42),transparent 48%)}
+.bento-wide{grid-column:span 7;min-height:444px}
+.bento-ai{grid-column:span 5;min-height:444px}
+.bento-sm{grid-column:span 4}
+.bento-bg{position:absolute;inset:0;z-index:0;pointer-events:none}
+.bento-top,.bento-copy,.agent-card,.orbit-art,.notes-art,.calm-ui,.build-hero{position:relative;z-index:3}
+.bento-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bento-chip{
+  display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+  font:600 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:inherit;white-space:nowrap;
+}
+.bento-chip .num{padding-left:8px;margin-left:1px;border-left:1px solid currentColor;opacity:.62;letter-spacing:.02em;font-family:var(--sans);font-size:10px}
+.is-light .bento-chip{background:rgba(255,255,255,.52);border-color:rgba(255,255,255,.72);color:var(--ink);box-shadow:0 4px 14px rgba(40,55,110,.07)}
+.bento-index{font:600 10px var(--mono);letter-spacing:.08em;color:currentColor;opacity:.55}
+.bento-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:auto}
+.bento-copy h3{margin:0 0 9px;font-size:clamp(25px,2.7vw,36px);line-height:1.2;letter-spacing:-.035em;font-weight:600;color:inherit;text-wrap:balance}
+.bento-copy p{margin:0;max-width:350px;font-size:13.5px;line-height:1.78;opacity:.82;text-wrap:pretty}
+.bento-arrow{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid currentColor;opacity:.55;transition:transform .35s var(--ease),background .3s,color .3s,border-color .3s,opacity .3s}
+.bento-arrow .ico{font-size:16px}
+.bento-card:hover .bento-arrow{opacity:1;transform:translate(3px,-3px)}
+.bento-card.is-dark:hover .bento-arrow{background:#fff;color:var(--ink);border-color:#fff}
+.bento-card.is-light:hover .bento-arrow{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* 01 Design */
+.bento-design{
+  color:var(--ink);
+  background:
+    radial-gradient(85% 80% at 10% 4%,#7d9cff 0%,transparent 55%),
+    radial-gradient(85% 90% at 98% 12%,#ffd4ba 0%,transparent 58%),
+    linear-gradient(140deg,#b7c8ff 0%,#e9edff 34%,#f7d9c7 65%,#f3b394 100%);
+  border-color:rgba(255,255,255,.55);
+}
+.bento-design .bento-bg::before{content:"";position:absolute;left:-24%;right:-24%;bottom:-62%;height:118%;border-radius:50%;background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.62),rgba(255,255,255,.14) 36%,transparent 62%);transform:rotate(-6deg)}
+.bento-design .bento-bg::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(19,29,70,.2) 1px,transparent 1.2px);background-size:22px 22px;-webkit-mask-image:linear-gradient(135deg,#000,transparent 68%);mask-image:linear-gradient(135deg,#000,transparent 68%);opacity:.45}
+.calm-ui{
+  position:absolute;right:26px;top:76px;width:198px;z-index:3;padding:17px 17px 15px;border-radius:22px;
+  background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.82);
+  -webkit-backdrop-filter:blur(18px) saturate(1.2);backdrop-filter:blur(18px) saturate(1.2);
+  box-shadow:0 26px 52px rgba(56,72,140,.2), inset 0 1px 0 rgba(255,255,255,.85);
+  transform:rotate(2.4deg);transition:transform .65s var(--ease);
+}
+.bento-design:hover .calm-ui{transform:rotate(1deg) translateY(-7px)}
+.calm-top{display:flex;align-items:center;justify-content:space-between;font:600 11px var(--mono);color:#2a3350;letter-spacing:.02em}
+.calm-dot{width:7px;height:7px;border-radius:50%;background:#4c67ff;box-shadow:0 0 0 4px rgba(76,103,255,.16)}
+.calm-date{margin-top:3px;font:600 8px var(--mono);letter-spacing:.14em;color:#717a98}
+.calm-card{margin-top:15px;padding:13px 13px 12px;border-radius:14px;background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);box-shadow:0 8px 18px rgba(40,55,120,.08)}
+.calm-tag{display:inline-block;font:600 8.5px var(--mono);letter-spacing:.08em;color:#2338c9;margin-bottom:6px}
+.calm-card p{margin:0;font-family:var(--serif);font-size:13.5px;line-height:1.65;font-weight:600;color:#161c30}
+.calm-bar{height:4px;border-radius:4px;background:rgba(18,26,60,.1);margin-top:14px;overflow:hidden}
+.calm-bar i{display:block;width:64%;height:100%;border-radius:4px;background:linear-gradient(90deg,#2338c9,#7f9bff)}
+.bento-design .bento-copy{max-width:58%}
+.bento-design .bento-copy h3{font-size:clamp(30px,3.3vw,44px)}
+.bento-design .bento-copy p{opacity:.74;color:#18203c}
+
+/* 02 AI */
+.bento-ai{
+  background:
+    radial-gradient(85% 75% at 82% 0%,rgba(84,112,255,.52),transparent 56%),
+    radial-gradient(60% 60% at 0% 100%,rgba(45,71,199,.32),transparent 60%),
+    linear-gradient(160deg,#0a1232 0%,#070b18 100%);
+  border-color:rgba(140,165,255,.18);
+}
+.bento-ai .bento-bg::before{content:"";position:absolute;inset:0;background-image:var(--dots-dark);background-size:20px 20px;-webkit-mask-image:radial-gradient(80% 75% at 50% 30%,#000,transparent 78%);mask-image:radial-gradient(80% 75% at 50% 30%,#000,transparent 78%);opacity:.8}
+.bento-ai .bento-bg::after{content:"";position:absolute;width:260px;height:260px;right:-90px;top:-80px;border-radius:50%;border:1px solid rgba(170,190,255,.15);box-shadow:0 0 0 46px rgba(140,165,255,.04),0 0 0 98px rgba(140,165,255,.025)}
+.agent-card{
+  margin:22px 0 24px;padding:15px 15px 13px;border-radius:18px;
+  background:rgba(9,15,36,.64);border:1px solid rgba(160,180,255,.16);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:0 22px 44px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.agent-head{display:flex;align-items:center;gap:8px;padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid rgba(255,255,255,.08);font:600 9px var(--mono);letter-spacing:.13em;color:rgba(215,225,255,.78)}
+.agent-orb{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#dbe5ff,#6684ff 45%,#2338c9 80%);box-shadow:0 0 12px rgba(100,130,255,.7);flex:none}
+.agent-state{margin-left:auto;padding:3px 6px;border-radius:5px;background:rgba(118,224,166,.1);color:#8fe3b6;font-size:8px;letter-spacing:.08em}
+.agent-lines{display:flex;flex-direction:column;gap:8px}
+.agent-line{display:flex;align-items:center;gap:8px;font-size:11.5px;color:rgba(220,229,255,.78);letter-spacing:.01em;white-space:nowrap}
+.agent-line em{margin-left:auto;font:500 9px var(--mono);font-style:normal;color:rgba(190,202,235,.36)}
+.agent-line .ck{width:14px;height:14px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:8px;font-weight:700}
+.agent-line .ck.done{background:rgba(111,227,168,.13);color:#8fe3b6}
+.agent-line.active{color:#fff}
+.agent-line .ck.spin{border:1.5px solid rgba(150,175,255,.25);border-top-color:#a9bcff;animation:spin 1s linear infinite}
+.agent-line .caret{width:5px;height:12px;background:#8ea8ff;border-radius:1px;animation:blink 1s steps(1) infinite;margin-left:-3px}
+.agent-line.is-fading span:not(.ck){opacity:0;transform:translateY(3px)}
+.agent-line span:not(.ck){transition:opacity .22s,transform .22s}
+.agent-input{display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding:8px 9px 8px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:10.5px;color:rgba(190,202,235,.45)}
+.agent-input kbd{font:600 9px var(--mono);padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.09);color:rgba(220,230,255,.7)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.bento-ai .bento-copy h3{font-size:clamp(26px,2.7vw,34px)}
+
+/* 03 Engineering */
+.bento-build{
+  background:
+    radial-gradient(80% 80% at 84% 0%,#7d98ff 0%,transparent 52%),
+    linear-gradient(152deg,#2439cb 0%,#1b2caa 48%,#111b70 100%);
+  border-color:rgba(160,180,255,.25);
+}
+.bento-build .bento-bg::before{content:"";position:absolute;width:310px;height:310px;right:-112px;top:-72px;border-radius:50%;border:1px solid rgba(255,255,255,.2);box-shadow:0 0 0 56px rgba(255,255,255,.035),0 0 0 118px rgba(255,255,255,.02);transition:transform .7s var(--ease)}
+.bento-build:hover .bento-bg::before{transform:scale(1.07)}
+.bento-build .bento-bg::after{content:"";position:absolute;inset:0;background-image:var(--grain);opacity:.2;mix-blend-mode:soft-light}
+.build-hero{margin:32px 0 auto}
+.build-hero h3{margin:0;font-family:var(--serif);font-size:clamp(42px,4.4vw,60px);line-height:1.16;font-weight:600;letter-spacing:-.045em;color:#fff;text-shadow:0 10px 40px rgba(8,15,70,.25)}
+.build-hero span{display:block;margin-top:13px;font:600 9px var(--mono);letter-spacing:.2em;color:rgba(214,225,255,.58)}
+.bento-build .bento-copy{margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.16)}
+.bento-build .bento-copy h3{display:none}
+.bento-build .bento-copy p{font-size:13px;opacity:.86}
+
+/* 04 Creative coding */
+.bento-code{
+  color:var(--ink);
+  background:linear-gradient(160deg,#f7f5f0 0%,#eeeae1 100%);
+  border-color:rgba(10,13,23,.08);
+}
+.bento-code .bento-bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(35,56,201,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(35,56,201,.06) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:linear-gradient(160deg,#000,transparent 80%);mask-image:linear-gradient(160deg,#000,transparent 80%)}
+.orbit-art{height:170px;margin:14px 0 auto;display:flex;align-items:center;justify-content:center;position:relative}
+.orbit-ring{position:absolute;border-radius:50%;border:1px solid rgba(35,56,201,.3);pointer-events:none}
+.orbit-ring.r1{width:220px;height:86px;transform:rotate(-18deg)}
+.orbit-ring.r2{width:168px;height:168px;border-style:dashed;border-color:rgba(35,56,201,.22);animation:dashspin 26s linear infinite}
+.orbit-ring.r3{width:74px;height:74px;border:0;background:radial-gradient(circle at 34% 28%,#8ea8ff 0%,#3d59ee 36%,#2338c9 62%,#131f7a 100%);box-shadow:0 18px 38px rgba(35,56,201,.32), inset -8px -10px 20px rgba(8,15,80,.34);transition:transform .6s var(--ease)}
+.bento-code:hover .orbit-ring.r3{transform:scale(1.08)}
+.orbit-spin{position:absolute;width:220px;height:86px;transform:rotate(-18deg);animation:orbitSpin 9s linear infinite;pointer-events:none}
+.orbit-spin i{position:absolute;left:-5px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#2338c9;box-shadow:0 0 0 4px rgba(35,56,201,.14),0 4px 10px rgba(35,56,201,.35)}
+.orbit-spin i::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:rgba(76,103,255,.25);filter:blur(4px);z-index:-1}
+@keyframes orbitSpin{from{transform:rotate(-18deg)}to{transform:rotate(342deg)}}
+@keyframes dashspin{to{transform:rotate(360deg)}}
+.orbit-coord{position:absolute;font:600 8.5px var(--mono);letter-spacing:.1em;color:rgba(35,56,201,.5)}
+.orbit-coord.x{left:2px;bottom:14px}
+.orbit-coord.y{right:2px;top:14px}
+.bento-code .bento-copy h3{font-size:clamp(24px,2.4vw,30px)}
+.bento-code .bento-copy p{color:#555d6e;opacity:1}
+
+/* 05 Notes */
+.bento-notes{
+  color:#191a16;
+  background:
+    radial-gradient(80% 80% at 82% 10%,rgba(255,214,178,.9) 0%,transparent 55%),
+    linear-gradient(155deg,#f4eee5 0%,#efddcd 56%,#e6c5ac 100%);
+  border-color:rgba(255,255,255,.5);
+}
+.bento-notes .bento-bg::before{content:"";position:absolute;inset:0;background-image:var(--grain);opacity:.22;mix-blend-mode:soft-light}
+.notes-art{position:relative;height:170px;margin:14px 0 auto;display:flex;align-items:center;justify-content:center}
+.notes-art .sun{position:absolute;width:108px;height:108px;border-radius:50%;left:calc(50% + 4px);top:22px;background:linear-gradient(145deg,#f3a66d,#dd7a4a);box-shadow:0 20px 44px rgba(184,96,52,.28), inset 0 2px 0 rgba(255,255,255,.3);transition:transform .7s var(--ease)}
+.bento-notes:hover .notes-art .sun{transform:translate(7px,-5px) scale(1.04)}
+.notes-art .slow{position:relative;z-index:2;font-family:var(--serif);font-size:98px;line-height:1;font-weight:600;letter-spacing:-.06em;color:#1c2b23;text-shadow:0 8px 26px rgba(115,85,55,.16);transform:translateX(-22px)}
+.notes-art .en{position:absolute;left:2px;right:2px;bottom:8px;display:flex;justify-content:space-between;font:600 8.5px var(--mono);letter-spacing:.16em;color:rgba(25,26,22,.46)}
+.bento-notes .bento-copy h3{font-size:clamp(24px,2.4vw,30px)}
+.bento-notes .bento-copy p{color:#4e4a40;opacity:1}
+
+/* ============================================================
+   03 — Archive
+   ============================================================ */
+.section-archive{padding-top:100px}
+.archive-head-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;padding-bottom:6px}
+.archive-count{font:500 10.5px var(--mono);letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.archive-count b{color:var(--cobalt);font-weight:600}
+.filter-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-bottom:22px;padding:9px;border:1px solid var(--line-soft);border-radius:20px;
+  background:rgba(255,255,255,.56);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+}
+.filter-group{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.filter-btn{
+  appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--muted);
+  display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:12px;
+  font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;
+  transition:background .22s,color .22s,box-shadow .25s;
+}
+.filter-btn .n{font:500 9.5px var(--mono);opacity:.55}
+.filter-btn:hover{color:var(--ink);background:rgba(10,13,23,.045)}
+.filter-btn.is-active{background:var(--ink);color:#fff;box-shadow:0 8px 22px rgba(10,13,23,.17)}
+.filter-btn.is-active .n{opacity:.7;color:#aebfff}
+.filter-search{
+  display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 13px;border-radius:12px;
+  border:1px solid var(--line-soft);background:#fff;color:var(--muted);
+  font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;
+  transition:color .22s,border-color .22s,box-shadow .25s;
+}
+.filter-search .ico{font-size:14px}
+.filter-search kbd{font:600 9px var(--mono);padding:3px 5px;border-radius:5px;background:#f0f2f7;color:var(--muted-2)}
+.filter-search:hover{color:var(--cobalt);border-color:rgba(35,56,201,.25);box-shadow:var(--shadow-s)}
+.archive-list{display:flex;flex-direction:column;gap:9px}
+.archive-item{
+  display:grid;grid-template-columns:44px minmax(0,1fr) 42px;gap:18px;align-items:center;
+  padding:24px 22px 24px 20px;border-radius:22px;color:inherit;text-decoration:none;
+  background:rgba(255,255,255,.36);border:1px solid transparent;
+  transition:background .3s,border-color .3s,transform .35s var(--ease),box-shadow .35s var(--ease);
+}
+.archive-item.is-hidden{display:none}
+.archive-item.is-entering{animation:itemIn .45s var(--ease) both}
+@keyframes itemIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.archive-item:hover{background:#fff;border-color:rgba(35,56,201,.17);transform:translateY(-2px);box-shadow:0 20px 46px rgba(20,30,70,.08)}
+.archive-num{align-self:start;padding-top:4px;font:600 10.5px var(--mono);letter-spacing:.06em;color:var(--muted-2)}
+.archive-main{min-width:0}
+.archive-main .meta-row{margin-bottom:7px;font-size:10.5px}
+.archive-main h3{margin:0 0 7px;font-size:clamp(19px,1.95vw,24px);line-height:1.38;letter-spacing:-.026em;font-weight:600;color:var(--ink);transition:color .25s;text-wrap:balance}
+.archive-item:hover h3{color:var(--cobalt)}
+.archive-main p{margin:0;max-width:780px;color:var(--muted);font-size:13px;line-height:1.76;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.archive-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.archive-tags .tag{padding:4px 9px;font-size:9.5px;background:rgba(10,13,23,.04);border-color:transparent}
+.archive-arrow{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:rgba(255,255,255,.72);color:var(--ink);transition:background .3s,color .3s,border-color .3s,transform .32s var(--ease)}
+.archive-arrow .ico{font-size:15px}
+.archive-item:hover .archive-arrow{background:var(--cobalt);border-color:var(--cobalt);color:#fff;transform:translateX(3px)}
+.archive-empty{display:none;padding:46px 20px;text-align:center;border:1px dashed var(--line);border-radius:22px;color:var(--muted);font-size:13.5px}
+.archive-end{margin:26px 0 0;text-align:center;font:500 10px var(--mono);letter-spacing:.12em;color:var(--muted-2);text-transform:uppercase}
+
+/* ============================================================
+   04 — Dark closing: manifesto + cover + subscribe + footer
+   ============================================================ */
+.dark-close{position:relative;overflow:hidden;background:#050812;color:#fff;padding:118px 0 0;isolation:isolate}
+.dark-close::before{content:"";position:absolute;inset:0;z-index:-2;background:
+  radial-gradient(50% 42% at 78% 24%,rgba(50,76,215,.36),transparent 68%),
+  radial-gradient(46% 40% at 8% 66%,rgba(38,57,160,.26),transparent 70%),
+  linear-gradient(180deg,#050812 0%,#070c1b 48%,#050812 100%);
+}
+.dark-close::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:var(--dots-dark);background-size:26px 26px;-webkit-mask-image:radial-gradient(80% 70% at 60% 30%,rgba(0,0,0,.85),transparent 82%);mask-image:radial-gradient(80% 70% at 60% 30%,rgba(0,0,0,.85),transparent 82%);opacity:.62}
+.dark-inner{position:relative;z-index:1;width:min(1180px,calc(100% - 48px));margin:0 auto}
+.manifesto-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:64px;align-items:center;padding-bottom:92px}
+.manifesto blockquote{margin:0 0 26px;font-size:clamp(32px,4.25vw,58px);line-height:1.27;letter-spacing:-.04em;font-weight:600;color:#f4f6ff;text-wrap:balance}
+.manifesto blockquote em{font-style:normal;font-family:var(--serif);font-weight:600;letter-spacing:-.025em;background:linear-gradient(100deg,#dbe5ff 0%,#8ea8ff 42%,#6b87ff 70%,#d5e0ff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(84,118,255,.34))}
+.manifesto-text{margin:0 0 36px;max-width:560px;color:rgba(210,219,244,.66);font-size:14.5px;line-height:1.92}
+.stats-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;max-width:580px;padding-top:25px;border-top:1px solid rgba(255,255,255,.1)}
+.stat b{display:flex;align-items:baseline;font:600 clamp(27px,2.8vw,38px)/1 var(--display);letter-spacing:-.035em;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stat b i{font-style:normal;font-size:.56em;color:#8ea8ff;margin-left:2px;letter-spacing:0}
+.stat-label{display:block;margin-top:9px;font-size:11px;color:rgba(190,202,235,.5);letter-spacing:.04em}
+.issue-card{display:block;justify-self:end;width:min(100%,368px);color:inherit;text-decoration:none;transition:transform .5s var(--ease)}
+.issue-card:hover{transform:translateY(-7px)}
+.issue-cover{
+  position:relative;aspect-ratio:4/5;overflow:hidden;isolation:isolate;padding:23px;border-radius:26px;display:flex;flex-direction:column;justify-content:space-between;
+  border:1px solid rgba(160,180,255,.26);
+  background:radial-gradient(110% 90% at 18% 8%,#7c98ff 0%,#2d47d9 27%,#0d1754 62%,#070b1f 100%);
+  box-shadow:0 40px 86px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.2);
+  transition:box-shadow .5s var(--ease);
+}
+.issue-card:hover .issue-cover{box-shadow:0 48px 100px rgba(0,0,0,.56),0 0 0 1px rgba(160,185,255,.35), inset 0 1px 0 rgba(255,255,255,.24)}
+.issue-cover::before{content:"";position:absolute;inset:0;z-index:-1;background-image:var(--dots-dark);background-size:20px 20px;-webkit-mask-image:linear-gradient(150deg,#000,transparent 72%);mask-image:linear-gradient(150deg,#000,transparent 72%);opacity:.75}
+.issue-cover::after{content:"";position:absolute;inset:0;z-index:-1;background-image:var(--grain);opacity:.2;mix-blend-mode:soft-light;pointer-events:none}
+.cover-svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.cover-top,.cover-foot{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 9px var(--mono);letter-spacing:.16em;color:rgba(222,232,255,.7);text-transform:uppercase}
+.cover-title{position:relative;z-index:2;margin-top:auto;margin-bottom:20px;font-family:var(--serif);font-size:clamp(46px,4.4vw,64px);line-height:1.08;font-weight:600;letter-spacing:-.04em;color:#fff;text-shadow:0 10px 40px rgba(5,10,40,.45)}
+.cover-title span{display:block}
+.cover-title span:last-child{padding-left:.62em}
+.cover-foot{padding-top:13px;border-top:1px solid rgba(255,255,255,.18)}
+.issue-caption{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 4px 0}
+.issue-caption small{display:block;margin-bottom:4px;font:600 9px var(--mono);letter-spacing:.13em;color:rgba(190,202,235,.44);text-transform:uppercase}
+.issue-caption strong{display:block;font-size:13px;font-weight:500;line-height:1.6;color:rgba(235,241,255,.86)}
+.issue-go{flex:none;display:inline-flex;align-items:center;gap:6px;margin-top:14px;font-size:12px;font-weight:600;color:#a9bcff;white-space:nowrap}
+.issue-go .ico{font-size:13px;transition:transform .3s var(--ease)}
+.issue-card:hover .issue-go .ico{transform:translateX(3px)}
+
+.subscribe-panel{
+  position:relative;overflow:hidden;isolation:isolate;
+  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:46px;align-items:center;
+  margin-bottom:104px;padding:42px 46px;border-radius:30px;
+  background:linear-gradient(130deg,rgba(39,59,168,.38) 0%,rgba(13,20,50,.78) 58%,rgba(9,14,34,.86) 100%);
+  border:1px solid rgba(150,175,255,.2);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+  box-shadow:0 34px 86px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.09);
+}
+.subscribe-panel::before{content:"";position:absolute;width:420px;height:420px;left:-150px;top:-200px;z-index:-1;border-radius:50%;background:radial-gradient(circle,rgba(86,116,255,.42),transparent 66%);pointer-events:none}
+.subscribe-panel::after{content:"";position:absolute;width:280px;height:280px;right:-90px;bottom:-170px;z-index:-1;border-radius:50%;border:1px solid rgba(160,185,255,.16);box-shadow:0 0 0 44px rgba(150,175,255,.035),0 0 0 92px rgba(150,175,255,.02);pointer-events:none}
+.subscribe-copy h3{margin:0 0 12px;font-size:clamp(25px,2.8vw,36px);line-height:1.3;letter-spacing:-.035em;font-weight:600;color:#fff;text-wrap:balance}
+.subscribe-copy p{margin:0;max-width:480px;font-size:13.5px;line-height:1.85;color:rgba(210,219,244,.64)}
+.subscribe-form{min-width:0}
+.subscribe-form .input-row{display:flex;gap:7px;padding:6px;border-radius:999px;background:rgba(6,10,22,.68);border:1px solid rgba(170,190,255,.2);transition:border-color .3s,box-shadow .3s}
+.subscribe-form .input-row:focus-within{border-color:rgba(140,165,255,.62);box-shadow:0 0 0 4px rgba(76,103,255,.16)}
+.subscribe-form .input-row.is-shake{animation:shake .42s var(--ease)}
+@keyframes shake{0%,100%{transform:translateX(0)}22%{transform:translateX(-6px)}44%{transform:translateX(5px)}68%{transform:translateX(-3px)}84%{transform:translateX(2px)}}
+.subscribe-form input{flex:1;min-width:0;height:46px;padding:0 16px;border:0;outline:none;background:transparent;color:#fff;font:400 14px var(--sans)}
+.subscribe-form input::placeholder{color:rgba(185,198,235,.42)}
+.subscribe-form button{
+  flex:none;height:46px;padding:0 20px;border:0;border-radius:999px;background:#fff;color:#080c18;
+  display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:background .25s,transform .25s var(--ease),box-shadow .25s;
+}
+.subscribe-form button .ico{font-size:14px;transition:transform .25s var(--ease)}
+.subscribe-form button:hover{background:#e8edff;transform:translateY(-1px);box-shadow:0 12px 28px rgba(90,120,255,.36)}
+.subscribe-form button:hover .ico{transform:translateX(3px)}
+.subscribe-form button:disabled{opacity:.86;cursor:default;background:#dbe4ff;transform:none;box-shadow:none}
+.form-note{min-height:18px;margin:12px 5px 0;font-size:11px;line-height:1.6;color:rgba(190,202,235,.52);letter-spacing:.01em;transition:color .25s}
+.form-note.is-error{color:#ffb3a6}
+.form-note.is-success{color:#9de2bc}
+
+.site-footer{position:relative;background:#050812;color:#fff}
+.footer-inner{width:min(1180px,calc(100% - 48px));margin:0 auto}
+.footer-top{display:grid;grid-template-columns:1.5fr .7fr .9fr .8fr;gap:38px;padding:22px 0 54px}
+.footer-brand .brand{margin-bottom:16px}
+.footer-brand p{margin:0 0 16px;max-width:300px;color:rgba(205,215,242,.58);font-size:12.5px;line-height:1.85}
+.footer-place{display:flex;align-items:center;gap:8px;font:500 9.5px var(--mono);letter-spacing:.11em;color:rgba(180,195,235,.4);text-transform:uppercase}
+.footer-place i{width:5px;height:5px;border-radius:50%;background:#7f9bff;box-shadow:0 0 8px #7f9bff}
+.footer-col h4{margin:0 0 15px;font:600 9.5px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:rgba(190,202,235,.4)}
+.footer-col a,.footer-col button{display:block;width:fit-content;margin:0;padding:5px 0;border:0;background:none;color:rgba(225,232,250,.74);font-size:12.5px;text-align:left;text-decoration:none;cursor:pointer;transition:color .2s,transform .25s var(--ease)}
+.footer-col a:hover,.footer-col button:hover{color:#fff;transform:translateX(3px)}
+.footer-word{
+  margin:0 0 22px;padding-top:20px;border-top:1px solid rgba(255,255,255,.09);
+  font:700 clamp(78px,16.4vw,224px)/.86 var(--display);letter-spacing:-.06em;text-align:center;white-space:nowrap;user-select:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.2) 0%,rgba(160,185,255,.1) 45%,rgba(255,255,255,.02) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.footer-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:21px 0 26px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:rgba(190,202,235,.42)}
+.footer-bottom a,.footer-bottom button{border:0;background:none;padding:0;color:inherit;font:inherit;text-decoration:none;cursor:pointer;transition:color .2s}
+.footer-bottom a:hover,.footer-bottom button:hover{color:#fff}
+
+/* ============================================================
+   Reader dialog
+   ============================================================ */
+.reader-dialog{position:fixed;inset:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink);overflow:hidden}
+.reader-dialog:not([open]){display:none}
+.reader-dialog[open]{animation:readerIn .45s var(--ease) both}
+.reader-dialog::backdrop{background:rgba(4,7,16,.5);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadeIn .35s ease both}
+@keyframes readerIn{from{opacity:0;transform:translateY(22px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.reader-shell{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;background:linear-gradient(180deg,#f5f6f8 0%,#f1f2f5 100%)}
+.reader-progress{position:absolute;top:0;left:0;right:0;height:3px;z-index:12;background:rgba(10,13,23,.06)}
+.reader-progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cobalt),#7d96ff);transition:width .1s linear}
+.reader-top{flex:none;height:66px;padding:0 26px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(245,246,248,.86);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-bottom:1px solid var(--line-soft);z-index:11}
+.reader-top-meta{display:flex;align-items:center;gap:18px;font:600 10px var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+.reader-close{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12px;font-weight:600;cursor:pointer;transition:background .22s,color .22s,border-color .22s}
+.reader-close:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.reader-close kbd{font:600 8.5px var(--mono);padding:2px 5px;border-radius:4px;background:rgba(10,13,23,.06);color:inherit}
+.reader-close:hover kbd{background:rgba(255,255,255,.16)}
+.reader-scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;outline:none}
+.reader-article{max-width:1080px;margin:0 auto;padding:34px 28px 96px}
+.reader-hero{
+  position:relative;overflow:hidden;isolation:isolate;border-radius:30px;padding:116px 56px 48px;margin-bottom:54px;color:#fff;
+  background:radial-gradient(110% 100% at 15% 10%,#7f9bff 0%,#3350dc 28%,#111e5c 62%,#070b20 100%);
+  box-shadow:0 30px 70px rgba(15,25,70,.16);
+  transition:background .4s;
+}
+.reader-hero[data-cat="design"]{background:radial-gradient(110% 100% at 12% 6%,#7f9bff 0%,#3350dc 28%,#111e5c 62%,#070b20 100%)}
+.reader-hero[data-cat="ai"]{background:radial-gradient(100% 110% at 86% 0%,#4b6bff 0%,#1a2b86 34%,#0a1236 66%,#050812 100%)}
+.reader-hero[data-cat="engineering"]{background:radial-gradient(100% 100% at 14% 0%,#5b7094 0%,#1e2d49 34%,#0c1322 64%,#060911 100%)}
+.reader-hero[data-cat="creative"]{background:radial-gradient(100% 100% at 84% 8%,#f0b391 0%,#5f74ff 29%,#1c2ea3 57%,#080d28 100%)}
+.reader-hero[data-cat="notes"]{background:radial-gradient(100% 100% at 16% 0%,#758162 0%,#2f3d32 34%,#12181a 64%,#070a0b 100%)}
+.reader-hero::before{content:"";position:absolute;width:520px;height:520px;right:-130px;top:-190px;z-index:0;border-radius:50%;border:1px solid rgba(255,255,255,.17);box-shadow:0 0 0 58px rgba(255,255,255,.035),0 0 0 128px rgba(255,255,255,.022);pointer-events:none}
+.reader-hero::after{
+  content:attr(data-issue);position:absolute;right:-8px;bottom:-70px;z-index:0;pointer-events:none;
+  font:700 clamp(160px,24vw,320px)/1 var(--display);letter-spacing:-.08em;color:rgba(255,255,255,.06);
+}
+.reader-hero > *{position:relative;z-index:2}
+.reader-hero-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.reader-cat{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);font-size:11.5px;font-weight:600;letter-spacing:.03em;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.reader-issue{font:600 10px var(--mono);letter-spacing:.13em;color:rgba(225,234,255,.68);text-transform:uppercase}
+.reader-hero h1{margin:0 0 18px;max-width:860px;font-size:clamp(32px,4.6vw,62px);line-height:1.17;letter-spacing:-.04em;font-weight:600;color:#fff;text-wrap:balance}
+.reader-dek{margin:0;max-width:690px;font-size:15.5px;line-height:1.88;color:rgba(233,239,255,.8);text-wrap:pretty}
+.reader-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-top:28px;font:500 11px var(--mono);letter-spacing:.07em;color:rgba(220,230,255,.58)}
+.reader-meta span{display:inline-flex;align-items:center;gap:8px}
+.reader-meta span + span::before{content:"";width:3px;height:3px;border-radius:50%;background:rgba(220,230,255,.4);margin-right:12px}
+.reader-content{max-width:720px;margin:0 auto;color:#2b3040;font-size:17.5px;line-height:1.96}
+.reader-content p{margin:0 0 24px}
+.reader-content > p:first-child{color:#181e2e;font-size:19px;line-height:1.88}
+.reader-content h2{margin:46px 0 17px;font-size:clamp(23px,2.5vw,29px);line-height:1.36;letter-spacing:-.03em;font-weight:600;color:var(--ink);text-wrap:balance}
+.reader-content blockquote{margin:38px 0;padding:6px 0 6px 26px;border-left:2px solid var(--cobalt);font-family:var(--serif);font-size:clamp(21px,2.2vw,26px);line-height:1.62;font-weight:600;letter-spacing:-.02em;color:var(--ink)}
+.reader-content ul{margin:0 0 26px;padding:0;list-style:none;display:flex;flex-direction:column;gap:11px}
+.reader-content li{position:relative;padding-left:22px}
+.reader-content li::before{content:"";position:absolute;left:2px;top:.86em;width:6px;height:6px;border-radius:50%;background:var(--cobalt);box-shadow:0 0 0 4px rgba(35,56,201,.1)}
+.reader-content strong{color:var(--ink);font-weight:600}
+.reader-content pre{margin:30px 0;padding:22px 24px;border-radius:18px;background:#0a0e1c;color:#dbe4ff;overflow-x:auto;font:500 12.5px/1.85 var(--mono);box-shadow:0 22px 46px rgba(8,12,28,.17)}
+.reader-content pre code{padding:0;background:none;color:inherit;font:inherit}
+.reader-end{max-width:720px;margin:62px auto 0;padding-top:28px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:20px}
+.reader-end > span{font:500 10px var(--mono);letter-spacing:.22em;color:var(--muted-2)}
+.reader-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.reader-next{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;margin-top:8px;padding:18px 20px 18px 22px;border-radius:20px;
+  border:1px solid var(--line-soft);background:#fff;color:var(--ink);cursor:pointer;text-align:left;
+  transition:border-color .25s,box-shadow .3s,transform .3s var(--ease);
+}
+.reader-next:hover{border-color:rgba(35,56,201,.25);box-shadow:var(--shadow-s);transform:translateY(-2px)}
+.reader-next span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.reader-next small{font:600 9px var(--mono);letter-spacing:.14em;color:var(--muted-2);text-transform:uppercase}
+.reader-next b{font-size:15px;font-weight:600;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.reader-next .ico{font-size:17px;color:var(--muted);transition:transform .3s var(--ease),color .25s}
+.reader-next:hover .ico{color:var(--cobalt);transform:translateX(4px)}
+
+/* ============================================================
+   Search dialog
+   ============================================================ */
+.search-dialog{position:fixed;inset:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:transparent;color:#fff;overflow:hidden}
+.search-dialog:not([open]){display:none}
+.search-dialog[open]{display:flex;align-items:flex-start;justify-content:center;padding:11vh 16px 16px}
+.search-dialog::backdrop{background:rgba(4,7,16,.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:fadeIn .25s ease both}
+.search-panel{
+  width:min(680px,100%);max-height:74vh;display:flex;flex-direction:column;overflow:hidden;
+  border-radius:24px;background:rgba(10,15,32,.95);border:1px solid rgba(160,180,255,.2);
+  box-shadow:0 44px 114px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.09);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+  animation:searchIn .35s var(--ease) both;
+}
+@keyframes searchIn{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
+.search-top{display:flex;align-items:center;gap:12px;padding:17px 19px;border-bottom:1px solid rgba(255,255,255,.09)}
+.search-top > .ico{font-size:19px;color:#8ea8ff}
+#searchInput{flex:1;min-width:0;height:30px;border:0;outline:none;background:transparent;color:#fff;font:500 16px var(--sans)}
+#searchInput::placeholder{color:rgba(185,198,235,.44)}
+.search-top kbd{flex:none;font:600 8.5px var(--mono);padding:4px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.12);color:rgba(200,212,245,.58)}
+.search-sugg{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:12px 19px 4px}
+.search-sugg > span{font:600 9.5px var(--mono);letter-spacing:.1em;color:rgba(190,202,235,.4);margin-right:3px}
+.search-sugg button{border:1px solid rgba(160,180,255,.16);background:rgba(255,255,255,.04);color:rgba(220,230,255,.76);font-size:11.5px;font-weight:500;padding:6px 11px;border-radius:999px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.search-sugg button:hover{background:rgba(76,103,255,.26);border-color:rgba(140,165,255,.42);color:#fff}
+.search-results{flex:1;min-height:130px;overflow-y:auto;padding:10px 10px 8px;overscroll-behavior:contain}
+.search-item{display:flex;align-items:center;gap:13px;padding:12px 12px;border-radius:14px;color:inherit;text-decoration:none;cursor:pointer;transition:background .16s}
+.search-item:hover,.search-item.is-active{background:rgba(76,103,255,.19)}
+.search-item .si-cat{flex:none;width:76px;font:600 9.5px var(--mono);letter-spacing:.05em;color:#8ea8ff;white-space:nowrap}
+.search-item .si-title{flex:1;min-width:0;font-size:13.5px;font-weight:500;color:#f1f5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search-item .si-read{flex:none;font:500 9.5px var(--mono);color:rgba(190,202,235,.44);white-space:nowrap}
+.search-item .si-arrow{flex:none;font-size:14px;color:#a9bcff;opacity:0;transition:opacity .16s,transform .2s var(--ease)}
+.search-item.is-active .si-arrow,.search-item:hover .si-arrow{opacity:1;transform:translateX(2px)}
+.search-empty{padding:34px 20px 38px;text-align:center;color:rgba(220,230,255,.7);font-size:13.5px;line-height:1.8}
+.search-empty span{font-size:11.5px;color:rgba(190,202,235,.45)}
+.search-foot{display:flex;align-items:center;gap:16px;padding:11px 19px;border-top:1px solid rgba(255,255,255,.09);background:rgba(5,8,18,.4);font-size:10.5px;color:rgba(190,202,235,.45);white-space:nowrap}
+.search-foot kbd{font:600 8.5px var(--mono);padding:2px 5px;border-radius:4px;background:rgba(255,255,255,.09);margin-right:3px;color:rgba(220,230,255,.74)}
+.search-foot #searchCount{margin-left:auto;color:rgba(200,212,245,.6)}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width:1280px){.side-rail{display:none}}
+@media (max-width:1080px){.hero-coord{display:none}}
+@media (max-width:1024px){
+  .featured-grid{grid-template-columns:1fr}
+  .feature-visual{height:400px}
+  .side-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .side-card{grid-template-columns:1fr;gap:0}
+  .side-art{display:none}
+  .manifesto-grid{gap:44px}
+}
+@media (max-width:980px){
+  .bento-wide,.bento-ai{grid-column:span 12}
+  .bento-card.bento-sm{grid-column:span 6}
+  .bento-card.bento-sm:last-child{grid-column:span 12}
+  .bento-ai{min-height:420px}
+  .manifesto-grid{grid-template-columns:1fr;gap:52px;padding-bottom:80px}
+  .issue-card{justify-self:start;width:min(100%,368px)}
+  .subscribe-panel{grid-template-columns:1fr;gap:28px;padding:36px 34px}
+  .footer-top{grid-template-columns:1fr 1fr;row-gap:36px}
+  .footer-brand{grid-column:1/-1}
+}
+@media (max-width:899px){
+  .nav-links{display:none}
+  .menu-toggle{display:grid}
+}
+@media (max-width:800px){
+  .section{padding:86px 0}
+  .section-latest{padding-top:92px}
+  .section-inner,.dark-inner,.footer-inner{width:min(100% - 36px,1180px)}
+  .section-head{flex-direction:column;align-items:flex-start;gap:18px;margin-bottom:36px}
+  .section-side{align-items:flex-start;padding-bottom:0}
+  .section-copy{text-align:left;max-width:520px}
+  .archive-head-right{align-items:flex-start}
+  .hero{padding:138px 20px 150px}
+  .hero-coord{display:none}
+  .hero-meta{gap:8px 14px;margin-top:26px}
+  .reader-article{padding:22px 16px 80px}
+  .reader-hero{padding:94px 30px 36px;border-radius:24px;margin-bottom:38px}
+  .reader-hero::before{width:360px;height:360px;right:-130px;top:-150px}
+  .reader-hero::after{bottom:-40px}
+  .reader-top{padding:0 16px;height:60px}
+  .footer-word{margin-bottom:16px}
+}
+@media (max-width:760px){
+  .site-nav{top:12px;width:calc(100% - 24px);padding:7px 8px 7px 14px}
+  .nav-cta{display:none}
+  .nav-search{padding:0 10px;height:37px}
+  .nav-search kbd{display:none}
+  .hero h1{letter-spacing:-.04em}
+  .hero-sub br.br-desk{display:none}
+  .feature-visual{height:330px}
+  .side-list{grid-template-columns:1fr;gap:14px}
+  .side-card{grid-template-columns:minmax(0,1fr) 84px;gap:14px;padding:19px 18px}
+  .side-art{display:block;width:84px;height:84px;border-radius:16px}
+  .filter-bar{align-items:stretch;flex-direction:column;padding:8px}
+  .filter-group{flex-wrap:nowrap;width:100%;min-width:0;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:1px}
+  .filter-group::-webkit-scrollbar{display:none}
+  .filter-btn{flex:none}
+  .filter-search{justify-content:center;width:100%;min-width:0}
+  .archive-item{grid-template-columns:30px minmax(0,1fr);gap:12px;padding:20px 16px}
+  .archive-arrow{display:none}
+  .archive-main .meta-row{font-size:10px}
+  .stats-row{gap:14px}
+  .subscribe-panel{padding:28px 22px;border-radius:24px;margin-bottom:78px}
+  .footer-top{gap:28px 24px;padding-bottom:40px}
+  .reader-top-meta > span{display:none}
+  .reader-content{font-size:16.5px}
+  .reader-content > p:first-child{font-size:17.5px}
+  .reader-content pre{margin-left:-4px;margin-right:-4px;padding:18px}
+  .search-item .si-read{display:none}
+  .search-item .si-cat{width:68px}
+}
+@media (max-width:680px){
+  .bento-card,.bento-card.bento-sm,.bento-card.bento-sm:last-child{grid-column:span 12}
+  .bento-wide,.bento-ai{min-height:420px}
+  .bento-card.bento-wide{min-height:352px}
+  .bento-sm{min-height:372px}
+  .bento-card{padding:22px;border-radius:24px}
+  .bento-design .bento-copy{max-width:100%}
+  .calm-ui{display:none}
+  .hero-coord{display:none}
+}
+@media (max-width:560px){
+  .hero{padding:124px 18px 132px;min-height:100vh;min-height:100svh}
+  .hero-eyebrow{font-size:9px;letter-spacing:.09em;margin-bottom:24px;padding:7px 12px 7px 10px}
+  .hero-actions{margin-top:30px;gap:10px}
+  .btn{height:48px;padding:0 21px;font-size:13.5px}
+  .hero-horizon{height:104px}
+  .scroll-cue{bottom:18px}
+  .section{padding:74px 0}
+  .section-latest{padding-top:82px}
+  .section-title{font-size:clamp(27px,7.5vw,32px);letter-spacing:-.04em}
+  .feature-visual{height:286px}
+  .canvas-window{left:5%;top:11%;width:77%;height:84%}
+  .cw-bar{height:29px;padding:0 9px}
+  .cw-dot{width:6px;height:6px}
+  .cw-file{font-size:8px}
+  .cw-live{display:none}
+  .cw-body{padding:15px 16px 13px}
+  .cw-kicker{font-size:7.5px;margin-bottom:7px}
+  .cw-title{font-size:20px;margin-bottom:8px}
+  .cw-lines{gap:5px;margin-bottom:10px}
+  .cw-lines i{height:3px}
+  .cw-quote{font-size:11px}
+  .cw-foot{margin-top:10px;padding-top:8px;font-size:7.5px}
+  .note-card{right:3%;top:8%;width:124px;padding:11px 11px 9px;border-radius:11px}
+  .note-head{font-size:7.5px;margin-bottom:6px}
+  .note-card p{font-size:11.5px}
+  .note-card small{font-size:8px;margin-top:6px}
+  .prompt-bar{bottom:11px;width:84%;padding:6px 7px 6px 8px;gap:7px}
+  .prompt-bar span{font-size:9.5px}
+  .prompt-bar kbd{font-size:7.5px;padding:3px 5px}
+  .prompt-spark{width:18px;height:18px}
+  .feature-body{padding:22px 20px 22px}
+  .feature-foot{flex-wrap:wrap;gap:12px;padding-top:18px}
+  .feature-foot .read-link{margin-left:auto}
+  .tag{font-size:9.5px;padding:5px 9px}
+  .side-card{grid-template-columns:minmax(0,1fr) 72px;gap:12px;padding:17px 15px;border-radius:20px}
+  .side-art{width:72px;height:72px;border-radius:14px}
+  .art-ai::after{width:44px;height:26px;left:14px;top:23px}
+  .art-ai b{left:20px;top:30px;font-size:8px}
+  .art-ai::before{background-size:9px 9px}
+  .art-design::before{width:34px;height:34px;left:19px;top:19px}
+  .art-design::after{width:46px;height:46px;left:13px;top:13px}
+  .art-build::after{font-size:16px}
+  .side-card h3{font-size:16.5px}
+  .side-card p{font-size:12px}
+  .bento-chip{font-size:8.5px;padding:6px 10px}
+  .bento-copy p{font-size:13px}
+  .build-hero h3{font-size:44px}
+  .stats-row{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:24px;padding-top:22px}
+  .stat-label{font-size:10.5px;margin-top:7px}
+  .issue-card{width:min(100%,340px)}
+  .cover-title{font-size:48px}
+  .footer-top{grid-template-columns:1fr 1fr;gap:26px 20px}
+  .footer-col:nth-child(3){grid-column:auto}
+  .footer-bottom{flex-direction:column;align-items:flex-start;gap:10px}
+  .subscribe-form .input-row{flex-direction:column;border-radius:22px;padding:7px}
+  .subscribe-form input{height:42px;text-align:center}
+  .subscribe-form button{width:100%;height:44px;justify-content:center}
+  .form-note{text-align:center}
+  .reader-hero{padding:82px 22px 30px;border-radius:20px}
+  .reader-hero h1{letter-spacing:-.035em}
+  .reader-dek{font-size:14px}
+  .reader-meta{margin-top:22px;font-size:10px;gap:6px 12px}
+  .reader-meta span + span::before{margin-right:7px}
+  .reader-top .brand-word small{display:none}
+  .reader-close{padding:0 11px}
+  .reader-close kbd{display:none}
+  .search-dialog[open]{padding:8vh 10px 12px}
+  .search-panel{max-height:80vh;border-radius:20px}
+  .search-foot{gap:10px;padding:10px 14px}
+  .search-foot span:nth-child(2){display:none}
+  .search-item .si-cat{width:58px;font-size:8.5px}
+  .search-item .si-title{font-size:12.5px}
+}
+@media (max-width:390px){
+  .brand-word b{font-size:14px}
+  .brand-word small{font-size:8px}
+  .hero h1{font-size:37px}
+  .hero-actions{gap:8px}
+  .btn{padding:0 17px;font-size:13px}
+  .side-art{display:none}
+  .side-card{grid-template-columns:1fr}
+  .footer-word{letter-spacing:-.07em}
+}
+@media (max-width:340px){
+  .hero h1{font-size:33px}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+  .js .reveal{opacity:1 !important;transform:none !important}
+  .note-card{animation:none}
+  .spark{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- SVG sprite -->
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="g-orb" cx="35%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#c7d6ff"/><stop offset=".48" stop-color="#4c67ff"/><stop offset="1" stop-color="#17278f"/>
+    </radialGradient>
+    <symbol id="i-logo" viewBox="0 0 32 32">
+      <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1.2"/>
+      <ellipse cx="16" cy="16" rx="13" ry="5.6" fill="none" stroke="currentColor" stroke-width="1.4" transform="rotate(-28 16 16)"/>
+      <circle cx="16" cy="16" r="5.3" fill="url(#g-orb)"/>
+      <circle cx="26.2" cy="10.4" r="2" fill="#9db4ff"/>
+    </symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4.5 12h15M13 5.5l6.5 6.5L13 18.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-down" viewBox="0 0 24 24"><path d="M12 4.5v15M5.5 13l6.5 6.5L18.5 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19.5v-15M5.5 11L12 4.5 18.5 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5l2.1 6.3 6.4 2.2-6.4 2.2L12 19.5l-2.1-6.3L3.5 11l6.4-2.2L12 2.5z" fill="currentColor"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7.5h16M4 12h16M4 16.5h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<a class="skip-link" href="#latest">跳到正文</a>
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
+<!-- ============ NAV ============ -->
+<header class="site-nav" id="siteNav">
+  <a class="brand" href="#home" aria-label="ORBIT 轨道日志 首页">
+    <svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg>
+    <span class="brand-word"><b>ORBIT</b><small>轨道日志</small></span>
+  </a>
+  <nav class="nav-links" aria-label="主导航">
+    <a href="#latest" data-section="latest">精选长文</a>
+    <a href="#topics" data-section="topics">专题星图</a>
+    <a href="#archive" data-section="archive">文章归档</a>
+    <a href="#about" data-section="about">关于本站</a>
+  </nav>
+  <div class="nav-actions">
+    <button class="nav-search" type="button" data-open-search aria-label="搜索文章（快捷键 Command K）">
+      <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+      <span>搜索</span>
+      <kbd>⌘K</kbd>
+    </button>
+    <a class="nav-cta" href="#subscribe">订阅通讯</a>
+    <button class="menu-toggle" id="menuToggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="mobileMenu">
+      <svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg>
+    </button>
+  </div>
+  <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+    <a class="m-link" href="#latest" data-mobile-link>精选长文 <span>01</span></a>
+    <a class="m-link" href="#topics" data-mobile-link>专题星图 <span>02</span></a>
+    <a class="m-link" href="#archive" data-mobile-link>文章归档 <span>03</span></a>
+    <a class="m-link" href="#about" data-mobile-link>关于本站 <span>04</span></a>
+    <div class="mobile-actions">
+      <button type="button" data-open-search><svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> 搜索文章</button>
+      <a href="#subscribe" data-mobile-link>订阅通讯 →</a>
+    </div>
+  </div>
+</header>
+
+<!-- ============ SIDE RAIL ============ -->
+<aside class="side-rail" aria-label="章节导航">
+  <a href="#latest" data-section="latest" aria-label="精选长文"><i></i><span>01</span></a>
+  <a href="#topics" data-section="topics" aria-label="专题星图"><i></i><span>02</span></a>
+  <a href="#archive" data-section="archive" aria-label="文章归档"><i></i><span>03</span></a>
+  <a href="#about" data-section="about" aria-label="关于本站"><i></i><span>04</span></a>
+</aside>
+
+<main id="main">
+
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="home" aria-labelledby="heroTitle">
+    <canvas id="cosmos" aria-hidden="true"></canvas>
+    <div class="hero-vignette" aria-hidden="true"></div>
+    <span class="hero-coord hero-coord--l" aria-hidden="true">31.2304° N — 121.4737° E</span>
+    <span class="hero-coord hero-coord--r" aria-hidden="true">VOL. 024 — DEC 2026</span>
+
+    <div class="hero-inner">
+      <p class="hero-eyebrow"><span class="pulse-dot" aria-hidden="true"></span>ORBIT JOURNAL — 第 024 期 · 独立写作计划</p>
+      <h1 id="heroTitle">
+        <span class="line">在代码与想象之间</span>
+        <span class="line">记录<span class="accent-word">思想的轨道<span class="spark" aria-hidden="true"></span></span></span>
+      </h1>
+      <p class="hero-sub"><span>一份关于设计、工程与 AI 的独立博客。</span><br class="br-desk"><span>每周五，写一篇经得起重读的长文。</span></p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#latest">开始阅读 <svg class="ico" aria-hidden="true"><use href="#i-arrow-down"/></svg></a>
+        <a class="btn btn-ghost" href="#archive">浏览全部文章 <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      </div>
+      <div class="hero-meta" aria-label="博客数据">
+        <span><b>48</b> 篇长文</span><i class="sep" aria-hidden="true"></i>
+        <span><b>每周五</b> 更新</span><i class="sep" aria-hidden="true"></i>
+        <span><b>12,600+</b> 位读者</span>
+      </div>
+    </div>
+
+    <svg class="hero-horizon" viewBox="0 0 1440 182" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="hz-line" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#8aa5ff" stop-opacity="0"/>
+          <stop offset=".5" stop-color="#e2eaff" stop-opacity=".96"/>
+          <stop offset="1" stop-color="#8aa5ff" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="hz-glow" x="-20%" y="-90%" width="140%" height="280%">
+          <feGaussianBlur stdDeviation="7"/>
+        </filter>
+      </defs>
+      <path d="M0,182 L0,155 C 360,60 1080,60 1440,155 L1440,182 Z" fill="#f3f4f7"/>
+      <path d="M0,155 C 360,60 1080,60 1440,155" fill="none" stroke="url(#hz-line)" stroke-width="10" opacity=".55" filter="url(#hz-glow)"/>
+      <path d="M0,155 C 360,60 1080,60 1440,155" fill="none" stroke="url(#hz-line)" stroke-width="1.6"/>
+    </svg>
+    <a class="scroll-cue" href="#latest" aria-label="向下滚动到精选长文">
+      <span>向下阅读</span>
+      <svg class="ico" aria-hidden="true"><use href="#i-arrow-down"/></svg>
+    </a>
+  </section>
+
+  <!-- ============ PAPER WORLD ============ -->
+  <div class="paper-wrap">
+    <div class="paper-grid" aria-hidden="true"></div>
+
+    <!-- 01 Featured -->
+    <section class="section section-latest" id="latest" aria-labelledby="latestTitle">
+      <div class="section-inner">
+        <header class="section-head reveal">
+          <div>
+            <p class="eyebrow">01 — 精选长文 <em>Selected Essays</em></p>
+            <h2 class="section-title" id="latestTitle">反复打磨的文字，<br>留给<span class="serif">愿意思考</span>的人。</h2>
+          </div>
+          <div class="section-side">
+            <a class="link-pill" href="#archive">查看全部文章 <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+          </div>
+        </header>
+
+        <div class="featured-grid">
+          <!-- Featured article -->
+          <a class="feature-card reveal" href="#read-a1" data-open-article="a1" style="--d:.05s">
+            <div class="feature-visual" aria-hidden="true">
+              <div class="canvas-window">
+                <div class="cw-bar">
+                  <span class="cw-dot r"></span><span class="cw-dot y"></span><span class="cw-dot g"></span>
+                  <span class="cw-file">essay-024.orbit</span>
+                  <span class="cw-live">已发布</span>
+                </div>
+                <div class="cw-body">
+                  <div class="cw-kicker">ORBIT ESSAY — 024</div>
+                  <p class="cw-title">把想法，写成产品</p>
+                  <div class="cw-lines"><i></i><i></i><i></i><i></i></div>
+                  <mark class="cw-quote">写不清楚，往往是因为还没有真正想清楚。</mark>
+                  <div class="cw-foot"><span>12 MIN READ</span><span>2,480 字</span></div>
+                </div>
+              </div>
+              <div class="note-card">
+                <div class="note-head"><i></i>编辑批注</div>
+                <p>先写清楚，<br>再做出来。</p>
+                <small>— 第 024 期手记</small>
+              </div>
+              <div class="prompt-bar">
+                <span class="prompt-spark"><svg class="ico"><use href="#i-spark"/></svg></span>
+                <span>帮我梳理这篇文章的三个论点</span>
+                <kbd>⌘ ↵</kbd>
+              </div>
+            </div>
+            <div class="feature-body">
+              <div class="meta-row">
+                <span class="cat">设计观察 · 产品思考</span><span class="dot"></span><span>2026.12.12</span><span class="dot"></span><span>第 024 期</span>
+              </div>
+              <h3>把想法做成产品之前，先把它写成一篇好文章</h3>
+              <p>写作是最便宜的思维压力测试。当一段想法无法被清楚地写出来，它通常也还没有被真正想清楚。本文从三个具体的写作练习出发，聊聊如何把模糊的直觉变成可以落地的产品判断。</p>
+              <div class="feature-foot">
+                <div class="tags"><span class="tag">#写作</span><span class="tag">#产品思考</span><span class="tag">#清晰</span></div>
+                <span class="read-link">阅读全文 · 12 分钟 <span class="arrow-circle"><svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span></span>
+              </div>
+            </div>
+          </a>
+
+          <!-- Side articles -->
+          <div class="side-list">
+            <a class="side-card reveal" href="#read-a2" data-open-article="a2" style="--d:.1s">
+              <div class="side-copy">
+                <div class="meta-row"><span class="idx">02</span><span class="cat">AI 实践</span><span class="dot"></span><span>2026.12.05</span></div>
+                <h3>和 AI 协作一年后，我重新理解了「提问」</h3>
+                <p>好的提问不是更长的提示词，而是把上下文、边界与判断标准交到对方手里。</p>
+                <div class="side-foot"><span>15 分钟阅读</span><span class="mini-arrow"><svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span></div>
+              </div>
+              <div class="side-art art-ai" aria-hidden="true"><b>ASK</b></div>
+            </a>
+            <a class="side-card reveal" href="#read-a3" data-open-article="a3" style="--d:.16s">
+              <div class="side-copy">
+                <div class="meta-row"><span class="idx">03</span><span class="cat">设计观察</span><span class="dot"></span><span>2026.11.28</span></div>
+                <h3>界面里的安静：为什么克制的设计更有力量</h3>
+                <p>当每个元素都在争抢注意力，真正稀缺的是一种不被打扰的阅读体验。</p>
+                <div class="side-foot"><span>8 分钟阅读</span><span class="mini-arrow"><svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span></div>
+              </div>
+              <div class="side-art art-design" aria-hidden="true"></div>
+            </a>
+            <a class="side-card reveal" href="#read-a4" data-open-article="a4" style="--d:.22s">
+              <div class="side-copy">
+                <div class="meta-row"><span class="idx">04</span><span class="cat">工程手记</span><span class="dot"></span><span>2026.11.21</span></div>
+                <h3>一人公司的技术栈：少即是多</h3>
+                <p>独立开发者的优势不是能做更多，而是可以果断地不做那些不需要的东西。</p>
+                <div class="side-foot"><span>11 分钟阅读</span><span class="mini-arrow"><svg class="ico" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></span></div>
+              </div>
+              <div class="side-art art-build" aria-hidden="true"></div>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 Topics -->
+    <section class="section section-topics" id="topics" aria-labelledby="topicsTitle">
+      <div class="section-inner">
+        <header class="section-head reveal">
+          <div>
+            <p class="eyebrow">02 — 专题星图 <em>Topic Map</em></p>
+            <h2 class="section-title" id="topicsTitle">五个长期追问，<br>构成一片小小的<span class="serif">知识星图</span>。</h2>
+          </div>
+          <div class="section-side">
+            <p class="section-copy">点击任意专题，直接查看对应文章。<br>每个专题都在缓慢生长，而不是被填满。</p>
+          </div>
+        </header>
+
+        <div class="bento">
+          <!-- Design -->
+          <a class="bento-card bento-design bento-wide is-light reveal" href="#archive" data-topic-filter="design" style="--d:.04s" aria-label="设计观察专题：界面里的安静，查看对应文章">
+            <div class="bento-bg" aria-hidden="true"></div>
+            <div class="bento-top">
+              <span class="bento-chip">Design · 设计观察 <span class="num">14 篇</span></span>
+              <span class="bento-index">01 / 05</span>
+            </div>
+            <div class="calm-ui" aria-hidden="true">
+              <div class="calm-top"><span>09:41</span><span class="calm-dot"></span></div>
+              <div class="calm-date">SATURDAY · 12 DEC</div>
+              <div class="calm-card">
+                <span class="calm-tag">今日只做一件事</span>
+                <p>把这篇写了很久的文章，安静地写完。</p>
+              </div>
+              <div class="calm-bar"><i></i></div>
+            </div>
+            <div class="bento-foot">
+              <div class="bento-copy">
+                <h3>界面里的安静</h3>
+                <p>当信息都在争抢注意力，留白就是一种立场。</p>
+              </div>
+              <span class="bento-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-up-right"/></svg></span>
+            </div>
+          </a>
+
+          <!-- AI -->
+          <a class="bento-card bento-ai is-dark reveal" href="#archive" data-topic-filter="ai" style="--d:.1s" aria-label="AI 实践专题：和 AI 一起思考，查看对应文章">
+            <div class="bento-bg" aria-hidden="true"></div>
+            <div class="bento-top">
+              <span class="bento-chip">AI Practice · AI 实践 <span class="num">09 篇</span></span>
+              <span class="bento-index">02 / 05</span>
+            </div>
+            <div class="agent-card" aria-hidden="true">
+              <div class="agent-head">
+                <span class="agent-orb"></span><span>ORBIT AGENT</span><span class="agent-state">ONLINE</span>
+              </div>
+              <div class="agent-lines">
+                <div class="agent-line"><span class="ck done">✓</span><span>已读 12 篇旧文章</span><em>0.8s</em></div>
+                <div class="agent-line"><span class="ck done">✓</span><span>找到 3 条相关线索</span><em>1.2s</em></div>
+                <div class="agent-line active" id="agentLine"><span class="ck spin"></span><span id="agentStatus">正在整理成大纲…</span><i class="caret"></i></div>
+              </div>
+              <div class="agent-input"><span>继续写下去…</span><kbd>↵</kbd></div>
+            </div>
+            <div class="bento-foot">
+              <div class="bento-copy">
+                <h3>和 AI 一起思考</h3>
+                <p>把模型当作协作者，而不是许愿池。</p>
+              </div>
+              <span class="bento-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-up-right"/></svg></span>
+            </div>
+          </a>
+
+          <!-- Engineering -->
+          <a class="bento-card bento-build bento-sm is-dark reveal" href="#archive" data-topic-filter="engineering" style="--d:.04s" aria-label="工程手记专题：少，但更好，查看对应文章">
+            <div class="bento-bg" aria-hidden="true"></div>
+            <div class="bento-top">
+              <span class="bento-chip">Engineering · 工程手记 <span class="num">11 篇</span></span>
+              <span class="bento-index">03 / 05</span>
+            </div>
+            <div class="build-hero">
+              <h3>少，<br>但更好。</h3>
+              <span>LESS, BUT BETTER.</span>
+            </div>
+            <div class="bento-foot">
+              <div class="bento-copy">
+                <h3>把复杂留给系统</h3>
+                <p>关于独立开发、工具链与长期维护。</p>
+              </div>
+              <span class="bento-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-up-right"/></svg></span>
+            </div>
+          </a>
+
+          <!-- Creative coding -->
+          <a class="bento-card bento-code bento-sm is-light reveal" href="#archive" data-topic-filter="creative" style="--d:.1s" aria-label="创意编程专题：让代码长出偶然，查看对应文章">
+            <div class="bento-bg" aria-hidden="true"></div>
+            <div class="bento-top">
+              <span class="bento-chip">Creative Coding · 创意编程 <span class="num">07 篇</span></span>
+              <span class="bento-index">04 / 05</span>
+            </div>
+            <div class="orbit-art" aria-hidden="true">
+              <span class="orbit-ring r1"></span>
+              <span class="orbit-ring r2"></span>
+              <span class="orbit-ring r3"></span>
+              <span class="orbit-spin"><i></i></span>
+              <span class="orbit-coord x">[ X 04.2 ]</span>
+              <span class="orbit-coord y">[ Y 18.6 ]</span>
+            </div>
+            <div class="bento-foot">
+              <div class="bento-copy">
+                <h3>让代码长出偶然</h3>
+                <p>生成艺术、粒子与浏览器里的实验。</p>
+              </div>
+              <span class="bento-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-up-right"/></svg></span>
+            </div>
+          </a>
+
+          <!-- Notes -->
+          <a class="bento-card bento-notes bento-sm is-light reveal" href="#archive" data-topic-filter="notes" style="--d:.16s" aria-label="阅读生活专题：慢一点，也没关系，查看对应文章">
+            <div class="bento-bg" aria-hidden="true"></div>
+            <div class="bento-top">
+              <span class="bento-chip">Reading &amp; Life · 阅读生活 <span class="num">07 篇</span></span>
+              <span class="bento-index">05 / 05</span>
+            </div>
+            <div class="notes-art" aria-hidden="true">
+              <span class="sun"></span>
+              <span class="slow">慢</span>
+              <span class="en"><span>READ</span><span>WALK</span><span>NOTICE</span></span>
+            </div>
+            <div class="bento-foot">
+              <div class="bento-copy">
+                <h3>慢一点，也没关系</h3>
+                <p>书、城市、散步，以及不被量化的时刻。</p>
+              </div>
+              <span class="bento-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-up-right"/></svg></span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 Archive -->
+    <section class="section section-archive" id="archive" aria-labelledby="archiveTitle">
+      <div class="section-inner">
+        <header class="section-head reveal">
+          <div>
+            <p class="eyebrow">03 — 文章归档 <em>All Essays</em></p>
+            <h2 class="section-title" id="archiveTitle">沿着任何一个关键词，<br>开始一次<span class="serif">慢读</span>。</h2>
+          </div>
+          <div class="archive-head-right">
+            <span class="archive-count" id="archiveCount">近期 <b>10</b> 篇 · 完整归档 48 篇</span>
+          </div>
+        </header>
+
+        <div class="filter-bar reveal" role="group" aria-label="按专题筛选文章">
+          <div class="filter-group" id="filterGroup">
+            <button class="filter-btn is-active" type="button" data-filter="all" data-label="全部文章" aria-pressed="true">全部 <span class="n">10</span></button>
+            <button class="filter-btn" type="button" data-filter="design" data-label="设计观察" aria-pressed="false">设计观察 <span class="n">2</span></button>
+            <button class="filter-btn" type="button" data-filter="ai" data-label="AI 实践" aria-pressed="false">AI 实践 <span class="n">2</span></button>
+            <button class="filter-btn" type="button" data-filter="engineering" data-label="工程手记" aria-pressed="false">工程手记 <span class="n">2</span></button>
+            <button class="filter-btn" type="button" data-filter="creative" data-label="创意编程" aria-pressed="false">创意编程 <span class="n">2</span></button>
+            <button class="filter-btn" type="button" data-filter="notes" data-label="阅读生活" aria-pressed="false">阅读生活 <span class="n">2</span></button>
+          </div>
+          <button class="filter-search" type="button" data-open-search aria-label="打开搜索">
+            <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> 搜索文章 <kbd>⌘K</kbd>
+          </button>
+        </div>
+
+        <div class="archive-list" id="archiveList">
+          <a class="archive-item reveal" href="#read-a1" data-open-article="a1" data-category="design" style="--d:.02s">
+            <span class="archive-num">01</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">设计观察</span><span class="dot"></span><span>2026.12.12</span><span class="dot"></span><span>12 分钟阅读</span></div>
+              <h3>把想法做成产品之前，先把它写成一篇好文章</h3>
+              <p>写作是最便宜的思维压力测试。当一段想法无法被清楚地写出来，它通常也还没有被真正想清楚。</p>
+              <div class="archive-tags"><span class="tag">#写作</span><span class="tag">#产品思考</span><span class="tag">#清晰</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a2" data-open-article="a2" data-category="ai" style="--d:.04s">
+            <span class="archive-num">02</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">AI 实践</span><span class="dot"></span><span>2026.12.05</span><span class="dot"></span><span>15 分钟阅读</span></div>
+              <h3>和 AI 协作一年后，我重新理解了「提问」</h3>
+              <p>好的提问不是更长的提示词，而是把上下文、边界与判断标准交到对方手里。</p>
+              <div class="archive-tags"><span class="tag">#AI协作</span><span class="tag">#工作流</span><span class="tag">#上下文</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a3" data-open-article="a3" data-category="design" style="--d:.06s">
+            <span class="archive-num">03</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">设计观察</span><span class="dot"></span><span>2026.11.28</span><span class="dot"></span><span>8 分钟阅读</span></div>
+              <h3>界面里的安静：为什么克制的设计更有力量</h3>
+              <p>当每个元素都在争抢注意力，真正稀缺的是一种不被打扰的阅读体验。</p>
+              <div class="archive-tags"><span class="tag">#界面设计</span><span class="tag">#留白</span><span class="tag">#克制的设计</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a4" data-open-article="a4" data-category="engineering" style="--d:.08s">
+            <span class="archive-num">04</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">工程手记</span><span class="dot"></span><span>2026.11.21</span><span class="dot"></span><span>11 分钟阅读</span></div>
+              <h3>一人公司的技术栈：少即是多</h3>
+              <p>独立开发者的优势不是能做更多，而是可以果断地不做那些不需要的东西。</p>
+              <div class="archive-tags"><span class="tag">#独立开发</span><span class="tag">#技术栈</span><span class="tag">#长期主义</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a5" data-open-article="a5" data-category="creative" style="--d:.1s">
+            <span class="archive-num">05</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">创意编程</span><span class="dot"></span><span>2026.11.14</span><span class="dot"></span><span>7 分钟阅读</span></div>
+              <h3>从一束光开始：生成艺术与网页的偶然性</h3>
+              <p>当代码不再只负责精确，它也开始负责惊讶。一次关于粒子、噪声与视觉节奏的探索。</p>
+              <div class="archive-tags"><span class="tag">#生成艺术</span><span class="tag">#Canvas</span><span class="tag">#创意编程</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a6" data-open-article="a6" data-category="notes" style="--d:.12s">
+            <span class="archive-num">06</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">阅读生活</span><span class="dot"></span><span>2026.11.07</span><span class="dot"></span><span>6 分钟阅读</span></div>
+              <h3>慢下来，去读一本没有摘要的书</h3>
+              <p>摘要给我们信息，只有时间才能给我们理解。关于阅读、注意力与不被压缩的时光。</p>
+              <div class="archive-tags"><span class="tag">#阅读</span><span class="tag">#注意力</span><span class="tag">#生活</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a7" data-open-article="a7" data-category="ai" style="--d:.14s">
+            <span class="archive-num">07</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">AI 实践</span><span class="dot"></span><span>2026.10.31</span><span class="dot"></span><span>10 分钟阅读</span></div>
+              <h3>构建第二大脑：一个可生长的个人知识系统</h3>
+              <p>知识管理的终点不是收藏，而是在需要的时候，让过去的自己帮上忙。</p>
+              <div class="archive-tags"><span class="tag">#知识管理</span><span class="tag">#第二大脑</span><span class="tag">#系统</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a8" data-open-article="a8" data-category="engineering" style="--d:.16s">
+            <span class="archive-num">08</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">工程手记</span><span class="dot"></span><span>2026.10.24</span><span class="dot"></span><span>9 分钟阅读</span></div>
+              <h3>为什么我把博客重新做成了一个静态站点</h3>
+              <p>在框架越来越重的年代，回到 HTML 与 CSS，反而让我更接近写作本身。</p>
+              <div class="archive-tags"><span class="tag">#静态站点</span><span class="tag">#HTML</span><span class="tag">#性能</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a9" data-open-article="a9" data-category="creative" style="--d:.18s">
+            <span class="archive-num">09</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">创意编程</span><span class="dot"></span><span>2026.10.17</span><span class="dot"></span><span>8 分钟阅读</span></div>
+              <h3>用 500 个粒子，画一片会呼吸的星空</h3>
+              <p>一次关于 Canvas 粒子、噪声与时间的小实验，以及它背后的视觉节奏。</p>
+              <div class="archive-tags"><span class="tag">#粒子</span><span class="tag">#Canvas</span><span class="tag">#视觉实验</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+          <a class="archive-item reveal" href="#read-a10" data-open-article="a10" data-category="notes" style="--d:.2s">
+            <span class="archive-num">10</span>
+            <div class="archive-main">
+              <div class="meta-row"><span class="cat">阅读生活</span><span class="dot"></span><span>2026.10.10</span><span class="dot"></span><span>5 分钟阅读</span></div>
+              <h3>城市观察：在通勤路上收集灵感</h3>
+              <p>把熟悉的路线重新看一遍，是成本最低的创作训练。</p>
+              <div class="archive-tags"><span class="tag">#城市</span><span class="tag">#观察</span><span class="tag">#灵感</span></div>
+            </div>
+            <span class="archive-arrow" aria-hidden="true"><svg class="ico"><use href="#i-arrow-right"/></svg></span>
+          </a>
+        </div>
+        <div class="archive-empty" id="archiveEmpty">这个专题下暂时没有文章，换一个关键词试试。</div>
+        <p class="archive-end">— 已读到近期文章的末尾 · 完整归档共 48 篇 —</p>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ 04 DARK CLOSING ============ -->
+  <section class="dark-close" id="about" aria-labelledby="aboutTitle">
+    <div class="dark-inner">
+      <div class="manifesto-grid">
+        <div class="manifesto reveal">
+          <p class="eyebrow on-dark">04 — 关于 ORBIT <em>Editor's Note</em></p>
+          <h2 class="section-title sr-only" id="aboutTitle">关于 ORBIT 与订阅通讯</h2>
+          <blockquote>好文章不是信息的容器，<br>而是一段<em>被认真整理过的<span class="nowrap">注意力</span></em>。</blockquote>
+          <p class="manifesto-text">ORBIT 始于 2024 年，是一个人的写作计划。这里不追逐热点，只记录那些值得反复思考的问题：我们如何设计工具，如何与智能协作，以及如何在喧闹中保留一块安静的地方。</p>
+          <div class="stats-row" aria-label="ORBIT 数据">
+            <div class="stat"><b><span data-count="48" data-decimals="0">48</span></b><span class="stat-label">篇长文</span></div>
+            <div class="stat"><b><span data-count="12.6" data-decimals="1">12.6</span><i>k</i></b><span class="stat-label">位读者</span></div>
+            <div class="stat"><b><span data-count="24" data-decimals="0">24</span></b><span class="stat-label">期通讯</span></div>
+            <div class="stat"><b><span data-count="5" data-decimals="0">5</span></b><span class="stat-label">个专题</span></div>
+          </div>
+        </div>
+
+        <a class="issue-card reveal" href="#read-a3" data-open-article="a3" style="--d:.1s" aria-label="本期封面文章：界面里的安静，点击阅读">
+          <div class="issue-cover">
+            <svg class="cover-svg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <radialGradient id="planet" cx="34%" cy="28%" r="78%">
+                  <stop offset="0" stop-color="#c3d3ff"/><stop offset=".32" stop-color="#5572ff"/><stop offset=".72" stop-color="#18297a"/><stop offset="1" stop-color="#080d25"/>
+                </radialGradient>
+                <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ffffff" stop-opacity=".75"/><stop offset=".5" stop-color="#9db6ff" stop-opacity=".2"/><stop offset="1" stop-color="#ffffff" stop-opacity=".08"/>
+                </linearGradient>
+              </defs>
+              <circle cx="252" cy="242" r="146" fill="url(#planet)"/>
+              <circle cx="252" cy="242" r="146" fill="none" stroke="rgba(220,232,255,.35)" stroke-width="1"/>
+              <ellipse cx="252" cy="242" rx="204" ry="62" fill="none" stroke="url(#ring)" stroke-width="1.6" transform="rotate(-22 252 242)"/>
+              <ellipse cx="252" cy="242" rx="222" ry="76" fill="none" stroke="rgba(200,216,255,.2)" stroke-width="1" transform="rotate(-22 252 242)"/>
+              <circle cx="99" cy="140" r="4" fill="#fff"/>
+              <circle cx="99" cy="140" r="11" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1"/>
+              <circle cx="332" cy="364" r="2.6" fill="#cfdcff"/>
+              <circle cx="70" cy="302" r="2" fill="rgba(220,232,255,.7)"/>
+              <circle cx="304" cy="96" r="1.8" fill="rgba(220,232,255,.55)"/>
+            </svg>
+            <div class="cover-top"><span>ORBIT — ISSUE 024</span><span>2026 / 12</span></div>
+            <div class="cover-title"><span>安静</span><span>的界面</span></div>
+            <div class="cover-foot"><span>Selected Essay</span><span>08 MIN</span></div>
+          </div>
+          <div class="issue-caption">
+            <div>
+              <small>本期封面文章</small>
+              <strong>界面里的安静：为什么克制的设计更有力量</strong>
+            </div>
+            <span class="issue-go">阅读 <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="subscribe-panel reveal" id="subscribe">
+        <div class="subscribe-copy">
+          <p class="eyebrow on-dark">Orbit Letter <em>每周一封</em></p>
+          <h3>把新文章，寄到你的邮箱。</h3>
+          <p>每周五发送一封安静的邮件：一篇新文章、三条值得读的链接，以及一段编辑手记。没有广告，随时退订。</p>
+        </div>
+        <form class="subscribe-form" id="subscribeForm" novalidate>
+          <label class="sr-only" for="emailInput">邮箱地址</label>
+          <div class="input-row" id="subscribeRow">
+            <input id="emailInput" name="email" type="email" placeholder="you@example.com" autocomplete="email" inputmode="email" aria-describedby="formNote">
+            <button type="submit" id="subscribeBtn">订阅通讯 <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <p class="form-note" id="formNote" role="status" aria-live="polite">已有 12,600+ 位读者 · 发信频率：每周一封</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="#home" aria-label="ORBIT 轨道日志 首页">
+          <svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg>
+          <span class="brand-word"><b>ORBIT</b><small>轨道日志</small></span>
+        </a>
+        <p>一份关于设计、工程与 AI 的独立博客。保持好奇，保持耐心，把复杂的问题讲清楚。</p>
+        <div class="footer-place"><i></i>上海 · 每周五更新 · EST. 2024</div>
+      </div>
+      <div class="footer-col">
+        <h4>探索</h4>
+        <a href="#latest">精选长文</a>
+        <a href="#topics">专题星图</a>
+        <a href="#archive">文章归档</a>
+        <a href="#about">关于本站</a>
+      </div>
+      <div class="footer-col">
+        <h4>专题</h4>
+        <a href="#archive" data-topic-filter="design">设计观察</a>
+        <a href="#archive" data-topic-filter="ai">AI 实践</a>
+        <a href="#archive" data-topic-filter="engineering">工程手记</a>
+        <a href="#archive" data-topic-filter="creative">创意编程</a>
+        <a href="#archive" data-topic-filter="notes">阅读生活</a>
+      </div>
+      <div class="footer-col">
+        <h4>保持联系</h4>
+        <a href="#subscribe">订阅每周通讯</a>
+        <button type="button" data-open-search>搜索全部文章</button>
+        <button type="button" data-top>回到顶部 ↑</button>
+      </div>
+    </div>
+    <p class="footer-word" aria-hidden="true">ORBIT</p>
+    <div class="footer-bottom">
+      <span>© 2026 ORBIT 轨道日志 · 用好奇心与耐心持续更新</span>
+      <span>Designed &amp; hand-coded with care.</span>
+    </div>
+  </div>
+</footer>
+
+<button class="to-top" id="toTop" type="button" aria-label="回到顶部">
+  <svg class="ico" aria-hidden="true"><use href="#i-arrow-up"/></svg>
+</button>
+
+<!-- ============ READER DIALOG ============ -->
+<dialog class="reader-dialog" id="readerDialog" aria-label="文章阅读">
+  <div class="reader-shell">
+    <div class="reader-progress" aria-hidden="true"><span id="readerProgressBar"></span></div>
+    <header class="reader-top">
+      <button class="brand brand--ink reader-brand" id="readerBrand" type="button" aria-label="关闭阅读并回到首页">
+        <svg class="brand-mark" aria-hidden="true"><use href="#i-logo"/></svg>
+        <span class="brand-word"><b>ORBIT</b><small>轨道日志</small></span>
+      </button>
+      <div class="reader-top-meta">
+        <span id="readerTopLabel">ESSAY</span>
+        <button class="reader-close" id="readerClose" type="button" aria-label="关闭阅读器">关闭 <kbd>ESC</kbd></button>
+      </div>
+    </header>
+    <div class="reader-scroll" id="readerScroll" tabindex="-1">
+      <article class="reader-article">
+        <header class="reader-hero" id="readerHero" data-cat="design" data-issue="024"></header>
+        <div class="reader-content" id="readerContent"></div>
+        <footer class="reader-end">
+          <span>— 完 —</span>
+          <div class="reader-tags" id="readerTags"></div>
+          <button class="reader-next" id="readerNext" type="button">
+            <span><small>下一篇</small><b id="readerNextTitle">继续阅读</b></span>
+            <svg class="ico" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+          </button>
+        </footer>
+      </article>
+    </div>
+  </div>
+</dialog>
+
+<!-- ============ SEARCH DIALOG ============ -->
+<dialog class="search-dialog" id="searchDialog" aria-label="搜索文章">
+  <div class="search-panel">
+    <div class="search-top">
+      <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="searchInput" type="text" placeholder="搜索文章、专题或关键词…" autocomplete="off" spellcheck="false" aria-label="搜索文章" aria-controls="searchResults">
+      <kbd>ESC</kbd>
+    </div>
+    <div class="search-sugg" aria-label="推荐搜索">
+      <span>试试</span>
+      <button type="button" data-search-q="设计">设计</button>
+      <button type="button" data-search-q="AI">AI</button>
+      <button type="button" data-search-q="写作">写作</button>
+      <button type="button" data-search-q="阅读">阅读</button>
+      <button type="button" data-search-q="Canvas">Canvas</button>
+    </div>
+    <div class="search-results" id="searchResults" role="listbox" aria-label="搜索结果"></div>
+    <div class="search-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>↵</kbd> 阅读</span>
+      <span id="searchCount">10 篇文章</span>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(function(){
+  'use strict';
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const escapeHTML = (str) => String(str).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* ============================================================
+     Content
+     ============================================================ */
+  const CATS = {
+    design: {label:'设计观察', en:'DESIGN'},
+    ai: {label:'AI 实践', en:'AI PRACTICE'},
+    engineering: {label:'工程手记', en:'ENGINEERING'},
+    creative: {label:'创意编程', en:'CREATIVE CODING'},
+    notes: {label:'阅读生活', en:'READING & LIFE'}
+  };
+  const ORDER = ['a1','a2','a3','a4','a5','a6','a7','a8','a9','a10'];
+  const ARTICLES = {
+    a1: {
+      id:'a1', issue:'024', cat:'design', date:'2026.12.12', read:12, words:'4,200',
+      title:'把想法做成产品之前，先把它写成一篇好文章',
+      dek:'写作是最便宜的思维压力测试。当一段想法无法被清楚地写出来，它通常也还没有被真正想清楚。本文从三个具体的写作练习出发，聊聊如何把模糊的直觉变成可以落地的产品判断。',
+      tags:['写作','产品思考','清晰'],
+      body:`
+        <p>我们常常在脑海里觉得自己已经想明白了，直到打开一个空白文档，才发现第一句话就写不出来。这不是表达问题，而是思考还没有完成。</p>
+        <p>过去一年，我刻意把“写一篇短文”放在“做一个小产品”之前。意外的是，这个顺序不仅没有拖慢进度，反而帮我省掉了许多返工：那些在文档里就暴露出来的逻辑漏洞，不必等到代码写完才被发现。</p>
+        <h2>写作是一次低成本的预演</h2>
+        <p>产品需要回答的每个问题——为谁做、解决什么、为什么是现在——文章同样要回答。而且文字比原型更诚实：一个按钮可以靠视觉效果显得合理，一段解释却很难蒙混过关。</p>
+        <blockquote>如果你不能用三句话让一个聪明但忙碌的人理解你的想法，那么用户也不会比你更有耐心。</blockquote>
+        <p>写作迫使我们把“感觉不错”翻译成具体的判断：谁的体验变好了？原来要几步，现在要几步？如果去掉这个功能，会发生什么？这些问题没有答案时，产品就还停留在愿望阶段。</p>
+        <h2>三个可以立刻开始的练习</h2>
+        <p><strong>第一，先写标题，再写正文。</strong>标题是文章最小的承诺。如果标题含糊，正文大概率会四处游荡；如果标题清楚，每一段都知道自己为什么存在。</p>
+        <p><strong>第二，让每一段只承担一个任务。</strong>一段解释一个观点，就像界面上一个区域只放一个主行动。读完第一句，读者应该大致知道这一段要把自己带向哪里。</p>
+        <p><strong>第三，写完后放一晚，第二天再删掉十分之一。</strong>初稿的任务是让你看见自己的想法，修改的任务才是让别人看见它。删掉的通常是形容词、重复的解释，以及那些舍不得但又确实没用的句子。</p>
+        <h2>文章写完，产品才开始清晰</h2>
+        <p>当你完成这三个练习，会得到一份比需求文档更诚实的东西：它不只是功能清单，还包含取舍的理由、被放弃的选项，以及你真正相信的价值。</p>
+        <p>所以，下次准备打开设计工具之前，不妨先打开一个空白文档。写清楚，再做出来——这可能是独立创造者最便宜、也最有效的一种超能力。</p>
+      `
+    },
+    a2: {
+      id:'a2', issue:'023', cat:'ai', date:'2026.12.05', read:15, words:'5,200',
+      title:'和 AI 协作一年后，我重新理解了「提问」',
+      dek:'好的提问不是更长的提示词，而是把上下文、边界与判断标准交到对方手里。',
+      tags:['AI协作','工作流','上下文'],
+      body:`
+        <p>最初我把 AI 当作一个更快的搜索框：问一个明确的问题，拿一个明确的答案。直到我开始让它参与真正的项目，才发现自己一直在用一种“许愿”的方式使用一个本来可以协作的伙伴。</p>
+        <h2>提示词不是咒语</h2>
+        <p>真正决定输出质量的，往往不是那些听起来很厉害的形容词，而是你提供的上下文：目标是什么、读者是谁、已经试过什么、什么叫做得好。这些信息在人类协作里靠共同的背景补齐，在 AI 面前则需要被明确地说出来。</p>
+        <blockquote>好的提问，是把对方需要知道的边界，连同你的判断标准，一起交出去。</blockquote>
+        <p>我后来习惯在提问前先想三件事：我希望得到什么形式的产物？有哪些不能违反的限制？如果只能保留一点，那一点是什么？把这三件事写下来，往往比反复修改措辞更有效。</p>
+        <h2>把任务拆成三段对话</h2>
+        <p>第一段用来对齐问题。我会让 AI 复述它对目标的理解，并指出还缺少哪些信息。很多时候，它提出的问题比我原来的指令更有价值——因为它逼我承认自己也没想清楚。</p>
+        <p>第二段一起发散。这时先不急着评判，让不同的方案被摆到桌面上，再逐条讨论它们各自牺牲了什么。第三段则请它扮演挑剔的审稿人，专门寻找论证里的漏洞、代码里的边界情况，以及那些我因为熟悉而看不见的问题。</p>
+        <p>这听起来像在管理一个聪明但完全没有背景的新同事。事实也确实如此：它知识广、速度快、不会疲倦，但它不知道你昨天为什么否定了那个方案，也不知道你的用户真正在意什么。把这些交给它，是你的工作。</p>
+        <h2>最终判断仍然属于你</h2>
+        <p>一年之后，我很少再收藏所谓的“神级提示词”。真正留下来的，是一套稳定的协作习惯：交代背景，定义标准，分段推进，最后自己签字。</p>
+        <p>AI 可以替你完成很多动作，但它无法替你承担选择。把提问当作一次清晰的思考，而不是一次抽奖，结果会好得多。</p>
+      `
+    },
+    a3: {
+      id:'a3', issue:'022', cat:'design', date:'2026.11.28', read:8, words:'2,800',
+      title:'界面里的安静：为什么克制的设计更有力量',
+      dek:'当每个元素都在争抢注意力，真正稀缺的是一种不被打扰的阅读体验。',
+      tags:['界面设计','留白','克制的设计'],
+      body:`
+        <p>打开任何一个应用，我们被争夺的首先是注意力。弹窗、角标、红点、闪烁的提示，每一个都在说“看我”。但当我回想那些真正让我愿意长时间停留的产品，记住的往往不是某个炫目的效果，而是一种安静。</p>
+        <h2>留白不是浪费</h2>
+        <p>留白是最昂贵、也最容易被低估的材料。它不直接承载信息，却决定了信息之间有没有呼吸的空间。一个被塞满的屏幕，看起来什么都有，实际上什么都不会被真正看见。</p>
+        <blockquote>克制不是把所有东西都拿掉，而是让留下来的每一样东西都有理由。</blockquote>
+        <p>我给自己定过一个简单的检验：如果把某个元素删掉，用户的任务会不会受到影响？如果不会，那它至少不应该出现在第一屏。这个标准会砍掉很多“看起来很有用”的东西，留下来的通常才是骨架。</p>
+        <h2>安静来自可预期</h2>
+        <p>真正让人安心的界面，很少突然大喊大叫。按钮在那里，点下去会发生什么，用户大致知道；动效解释变化从哪里来、到哪里去，而不是为了证明设计师会写动画。</p>
+        <ul>
+          <li>一屏只保留一个主行动，其余选择退到次要层级。</li>
+          <li>用字号、间距和字重建立秩序，而不是不断添加边框和分割线。</li>
+          <li>动效只用来解释变化，不用来表演。</li>
+          <li>颜色承担意义，而不是装饰每一个角落。</li>
+        </ul>
+        <p>还有一个常被忽略的细节是文案。界面里最有力量的设计，往往是一句说得像人话的提示：它告诉用户现在发生了什么、接下来可以做什么，而不是用“系统异常”把问题丢回去。</p>
+        <h2>把注意力还给内容</h2>
+        <p>当界面安静下来，内容才有机会被听见。设计师的工作不是让用户注意到设计，而是让用户忘记设计的存在，专心完成自己想做的事。</p>
+        <p>这是一种更难的高级感：不靠堆叠，而靠取舍；不靠刺激，而靠分寸。它不会在第一秒抓住所有人，但会让愿意留下来的人感到被尊重。</p>
+      `
+    },
+    a4: {
+      id:'a4', issue:'021', cat:'engineering', date:'2026.11.21', read:11, words:'3,800',
+      title:'一人公司的技术栈：少即是多',
+      dek:'独立开发者的优势不是能做更多，而是可以果断地不做那些不需要的东西。',
+      tags:['独立开发','技术栈','长期主义'],
+      body:`
+        <p>独立开发者最容易犯的错误，是把“什么都能做”误认为“什么都要自己做”。每当遇到一个新问题，我们本能地想引入一个新工具、新框架或者新服务，仿佛技术栈越丰富，产品就越可靠。</p>
+        <h2>每一个工具都有看不见的租金</h2>
+        <p>新数据库需要备份和迁移，新框架需要跟进破坏性更新，新平台需要重新理解它的计费方式和边界。这些成本不会立刻出现，它们像房租一样按月扣除，只不过扣的是你的注意力和时间。</p>
+        <blockquote>技术栈不是名片，它是一份长期租约。</blockquote>
+        <p>我曾经同时维护三套部署方式、两个数据库和一个自建搜索服务。它们单独看都很合理，合在一起却让我每个月都要花几天时间处理“本来不会发生”的问题。后来我把它们逐个替换成更简单的方案，产品的功能没有变少，我的睡眠变好了。</p>
+        <h2>我现在的默认选择</h2>
+        <p>默认静态优先：能预先生成的页面，就不要在请求时计算。默认托管优先：能交给平台的能力，就不要自己养服务器。默认一个数据库：除非数据模型真的不同，否则不要为了“以后可能”而提前拆分。</p>
+        <p>在具体选型上，我给自己设了三条门槛：第一，我能在一天内把它换掉吗？第二，出问题时我能不能独立排查？第三，一年后我还愿意维护它吗？三个问题里只要有一个答案是否定的，我就会重新考虑。</p>
+        <p>这并不是说新工具不好，而是说独立开发者最大的优势恰恰是精简：没有审批流程，也没有技术委员会的平衡，你可以只因为“不需要”而果断放弃。</p>
+        <h2>少不是目的</h2>
+        <p>少不是目的，少是为了把注意力留给真正重要的事：理解用户、打磨体验、把产品做出来，然后有时间过自己的生活。</p>
+        <p>当技术栈安静下来，你会发现，一个人其实可以走得比想象中更远。</p>
+      `
+    },
+    a5: {
+      id:'a5', issue:'020', cat:'creative', date:'2026.11.14', read:7, words:'2,500',
+      title:'从一束光开始：生成艺术与网页的偶然性',
+      dek:'当代码不再只负责精确，它也开始负责惊讶。一次关于粒子、噪声与视觉节奏的探索。',
+      tags:['生成艺术','Canvas','创意编程'],
+      body:`
+        <p>程序员习惯精确：同样的输入，同样的输出。但当我第一次在浏览器里写下一段会自己生长的粒子代码，我意识到，代码也可以负责另一件事——制造惊讶。</p>
+        <blockquote>当代码不再只负责精确，它也开始负责惊讶。</blockquote>
+        <h2>给系统一点自由</h2>
+        <p>生成艺术最迷人的地方，在于作者只写下规则，而不直接决定结果。粒子的速度、噪声的尺度、引力的方向，这些参数像土壤和水分，最终长成什么样子，连写代码的人也要刷新页面才知道。</p>
+        <p>但自由不等于随便。我试过完全随机的配色，结果像打翻的颜料盒；也试过毫无约束的运动，画面很快变成一团噪音。好的生成作品，仍然有严格的构图：哪里留空、哪里密集、视线从哪进入、在哪里停留，这些判断依旧属于创作者。</p>
+        <h2>浏览器是一间画室</h2>
+        <p>Canvas、WebGL、SVG，甚至几行 CSS，都可以成为材料。它们不需要安装，不需要导出，刷新一下就能重新开始。这种即时的反馈，让试错变得非常便宜：我可以半小时里试十种构图，直到某一帧让我停下来。</p>
+        <p>我通常从一条最简单的规则开始：每个点都以自己的相位呼吸，或者所有的线都朝同一个看不见的引力源弯曲。先让画面动起来，再慢慢加限制。限制越多，个性反而越清晰。</p>
+        <h2>写下可能性，而不是答案</h2>
+        <p>每次刷新，页面都会得到一张只属于此刻的画。它不会成为任何一张“最终稿”，却记录了规则与偶然相遇的那一瞬间。</p>
+        <p>这大概就是生成艺术最迷人的地方：你写下的不是答案，而是一小片可能性。而观众看到的每一帧，都是这片可能性恰好经过的证明。</p>
+      `
+    },
+    a6: {
+      id:'a6', issue:'019', cat:'notes', date:'2026.11.07', read:6, words:'2,100',
+      title:'慢下来，去读一本没有摘要的书',
+      dek:'摘要给我们信息，只有时间才能给我们理解。关于阅读、注意力与不被压缩的时光。',
+      tags:['阅读','注意力','生活'],
+      body:`
+        <p>我已经很久没有完整地读完一本纸质书了。不是没有时间，而是时间被切得太碎：等车的两分钟、睡前的十分钟、会议开始前的空白，都被屏幕顺手填满。</p>
+        <p>我们太习惯三分钟听完一本书、五分钟看完一部电影、一条推送总结一周的大事。信息确实变多了，但那种被一个想法慢慢改变的感觉，却越来越少。</p>
+        <blockquote>摘要给我们信息，只有时间才能给我们理解。</blockquote>
+        <h2>阅读是一种共同生活</h2>
+        <p>一本好书会改变你的时间感。你会和作者争论，会在某一页停下来走神，会突然想起十年前的一件小事，然后带着新的心情继续往下读。这些“低效”的停顿，恰恰是理解发生的地方。</p>
+        <p>摘要抽走了这些停顿。它把一本书压缩成观点，却拿走了观点形成的路径。而没有路径的观点，很难真正属于读者，它只是被暂时记住，很快就会被下一条信息覆盖。</p>
+        <h2>给自己定一个很小的规矩</h2>
+        <p>后来我给自己定了一个几乎不算目标的目标：每天睡前读二十页纸质书，手机放在另一个房间。二十页不多，有时只有十五分钟，但一个月下来也能读完一两本。</p>
+        <p>更重要的是，那十五分钟成了一段不被通知打断的时间。没有进度条，没有划线同步，也没有“读完这本书的人还读了”。只有纸页、台灯，和一个慢慢安静下来的自己。</p>
+        <h2>慢慢来，比较快</h2>
+        <p>当然，我仍然会用手机读文章、听播客、看摘要。但我不再把它们当作阅读的全部。有些东西属于快速交换的信息，有些东西只属于漫长而完整的相处。</p>
+        <p>如果你也很久没有读完一本书了，不妨从今晚开始。不必是名著，不必有用，只要是一本你愿意和它待一会儿的书。</p>
+      `
+    },
+    a7: {
+      id:'a7', issue:'018', cat:'ai', date:'2026.10.31', read:10, words:'3,500',
+      title:'构建第二大脑：一个可生长的个人知识系统',
+      dek:'知识管理的终点不是收藏，而是在需要的时候，让过去的自己帮上忙。',
+      tags:['知识管理','第二大脑','系统'],
+      body:`
+        <p>我曾经是一个收藏夹爱好者：看到好文章就存，遇到新工具就记，收藏夹越来越长，真正用过的东西却越来越少。后来我才明白，自己收集的不是知识，而是一种“以后会看”的安心感。</p>
+        <h2>收藏不是知识管理</h2>
+        <p>知识管理的核心不是保存信息，而是在需要的时候，让信息重新出现在你面前。一个只能往里放、不能往外取的系统，不是第二大脑，只是一个更大的杂物间。</p>
+        <p>我把自己的系统压缩成三个动作，每个动作只用一个地方：</p>
+        <ul>
+          <li><strong>收件箱：</strong>所有想法、链接和灵感先统一放进一个地方，不分类，不纠结。</li>
+          <li><strong>卡片：</strong>每张卡片只讲一件事，并且一定用自己的话写。不能复述，说明还没有理解。</li>
+          <li><strong>地图：</strong>用问题和主题把卡片连接起来，而不是用文件夹把它们隔开。</li>
+        </ul>
+        <blockquote>知识管理的终点不是记住更多，而是在需要的时候，让过去的自己帮上忙。</blockquote>
+        <h2>连接比分类更重要</h2>
+        <p>文件夹告诉我们一条信息“放在哪里”，链接则告诉我们它“和什么有关”。写文章时，我常常从一张旧卡片跳到另一张，最后发现两个相隔很久的想法其实是同一个问题的两面。这种偶遇，是分类系统给不了的。</p>
+        <p>AI 在这里帮了很大的忙：它可以替我找相关的旧笔记、总结共同的主题、指出我反复回到的词。但卡片本身必须由我来写，因为理解只能发生在写的过程中。</p>
+        <h2>让系统保持不完美</h2>
+        <p>系统太复杂，就会停止运转。我的原则是每周只整理一次收件箱，超过三步的操作就不做，任何工具都能被替换。系统应该像一座花园，允许杂草和空地，而不是一座要求每样东西都归位的仓库。</p>
+        <p>一个好的第二大脑，最终会让你忘记它的存在。你只是在需要的时候打开它，而它恰好能递给你一段过去的思考，像一位可靠的老朋友。</p>
+      `
+    },
+    a8: {
+      id:'a8', issue:'017', cat:'engineering', date:'2026.10.24', read:9, words:'3,100',
+      title:'为什么我把博客重新做成了一个静态站点',
+      dek:'在框架越来越重的年代，回到 HTML 与 CSS，反而让我更接近写作本身。',
+      tags:['静态站点','HTML','性能'],
+      body:`
+        <p>三年前，我用当时最流行的框架重写了博客。它支持服务端渲染、增量构建、图片优化和一堆我至今没完全搞懂的特性。那时候我觉得，一个认真的博客，应该有一个认真的技术栈。</p>
+        <h2>工具开始比内容更重</h2>
+        <p>问题出在第二年。每次想写一篇新文章，我要先升级依赖、修构建、处理插件冲突，有时还要花一个下午研究某个报错到底来自框架、插件还是我的配置。原本三十分钟能写完的短文，被拖成了整整一个周末。</p>
+        <blockquote>技术选型的第一标准，是它能不能让你更愿意创作。</blockquote>
+        <p>我逐渐意识到，博客的核心工作只有两件：写，和发布。其他所有事情，无论听起来多么先进，如果不能服务于这两件事，就都是成本。</p>
+        <h2>回到 HTML、CSS 和一点 JavaScript</h2>
+        <p>于是我做了一个看起来有些“倒退”的决定：把博客重写成静态页面。文章直接写在语义化的 HTML 里，样式用原生 CSS，交互只保留最必要的几处脚本。</p>
+        <pre><code>&lt;article class="essay"&gt;
+  &lt;h1&gt;把想法写下来&lt;/h1&gt;
+  &lt;p&gt;然后，发布它。&lt;/p&gt;
+&lt;/article&gt;</code></pre>
+        <p>结果是立竿见影的：页面加载不到一秒，部署只需要复制文件，任何一台电脑都能直接修改内容。我再也不需要担心某个依赖停止维护，或者框架升级后破坏了排版。</p>
+        <h2>简单是一种可持续性</h2>
+        <p>这并不是反对框架。做复杂的产品时，框架能节省大量时间；但博客是一个可以持续十年、二十年的东西，它更需要的是稳定和低维护，而不是最新的技术名词。</p>
+        <p>现在，我打开编辑器到发布一篇文章，平均只需要二十分钟。工具终于退到了背景里，写作重新回到了中央。</p>
+      `
+    },
+    a9: {
+      id:'a9', issue:'016', cat:'creative', date:'2026.10.17', read:8, words:'2,800',
+      title:'用 500 个粒子，画一片会呼吸的星空',
+      dek:'一次关于 Canvas 粒子、噪声与时间的小实验，以及它背后的视觉节奏。',
+      tags:['粒子','Canvas','视觉实验'],
+      body:`
+        <p>这篇文章记录一个小实验：不用任何图形库，只用 Canvas 和大约 500 个粒子，画一片会缓慢呼吸的星空。代码不到一百行，但调整它的过程，比我想象中有意思得多。</p>
+        <h2>规则比参数重要</h2>
+        <p>每个粒子一开始只有三个属性：位置、速度和一个随机的相位。它的运动由两条非常简单的规则决定：位置随时间和相位轻轻摆动，透明度随距离镜头的远近变化。仅此而已。</p>
+        <pre><code>const x = star.x + Math.sin(t + star.phase) * 12;
+const y = star.y + Math.cos(t * 0.8 + star.phase) * 8;
+ctx.globalAlpha = 0.3 + star.depth * 0.7;
+ctx.fillRect(x, y, star.size, star.size);</code></pre>
+        <blockquote>当几百个简单的点开始以不同的节拍呼吸，星空就出现了。</blockquote>
+        <h2>让每一层以不同的速度移动</h2>
+        <p>真正让画面有深度的，不是粒子数量，而是速度差。远处几颗又小又暗的星几乎不动，近处的大星则带着更明显的拖尾。层次一旦拉开，平面就变成了空间。</p>
+        <p>我还加了两条很轻的椭圆轨道，和一颗每隔几秒划过的小流星。它们的作用不是增加元素，而是给静止的画面一个时间刻度：你会不自觉地等待下一颗流星出现。</p>
+        <h2>性能也是一种美学</h2>
+        <p>为了让动画在中端手机上依然流畅，我把所有不会变化的属性预先算好，每帧只做几次三角函数和绘制调用。粒子的数量不是越多越好：当屏幕上同时有几千个点，你反而看不清任何一颗。</p>
+        <p>最后我把粒子数从 1500 降到了 500，画面却更安静、更像星空了。有时候，限制不是妥协，而是风格开始的地方。</p>
+        <p>下一次，我想试试让粒子响应滚动——但那是另一个实验了。</p>
+      `
+    },
+    a10: {
+      id:'a10', issue:'015', cat:'notes', date:'2026.10.10', read:5, words:'1,800',
+      title:'城市观察：在通勤路上收集灵感',
+      dek:'把熟悉的路线重新看一遍，是成本最低的创作训练。',
+      tags:['城市','观察','灵感'],
+      body:`
+        <p>同一段路走三年，很容易以为它已经没什么好看的了。地铁口、便利店、永远在排队的咖啡店，连路边的梧桐树都像是背景贴图，每天重复播放。</p>
+        <p>直到有天手机没电，我只能抬头。那天傍晚的云很低，把整条街的玻璃都染成了橘粉色，一个修鞋的老人正把工具箱一件件收好，旁边的年轻人用手机认真地拍一只蹲在招牌上的猫。这些画面一直都在，只是我从来没有看见。</p>
+        <h2>把观察变成一种练习</h2>
+        <p>后来我开始给每次通勤加一个小小的主题。不是任务，更像游戏：今天只注意颜色，明天只记录声音，后天寻找三个让我停下来的招牌。主题一旦变窄，熟悉的环境反而会变得丰富起来。</p>
+        <ul>
+          <li>今天只观察颜色，记下三个让你意外的配色。</li>
+          <li>记录三个让你停下来的招牌，以及为什么是它。</li>
+          <li>找一个每天都经过、却从没进去过的角落。</li>
+        </ul>
+        <blockquote>灵感不是从远方来的，它只是被熟悉感遮住了。</blockquote>
+        <h2>灵感不需要被立刻使用</h2>
+        <p>我建了一个相册，叫“每天一件小事”。里面没有构图讲究的照片，大多是歪斜的路牌、被雨水打湿的传单、傍晚窗户上的一小块反光。我很少刻意翻看它们，但写东西卡住的时候，总有一两张会突然浮上来。</p>
+        <p>它们不提供答案，只提供一种质感：真实生活本来的温度、速度和笨拙。这些质感，是任何搜索框都给不了的。</p>
+        <h2>把眼睛重新打开</h2>
+        <p>城市没有变，变的是我看它的方式。创作也不需要去很远的地方，不需要等到一个完美的假期或者一台更好的相机。你只需要在明天的通勤路上，把眼睛重新打开一次。</p>
+        <p>然后，把看到的那件小事记下来。也许它就会成为下一篇文章的第一句话。</p>
+      `
+    }
+  };
+
+  /* ============================================================
+     Hero canvas — stars, orbits, dotted globe
+     ============================================================ */
+  (function initCosmos(){
+    const hero = document.getElementById('home');
+    const canvas = document.getElementById('cosmos');
+    if(!hero || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    if(!ctx) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let reduced = mq.matches;
+    let w = 0, h = 0, dpr = 1, R = 320, cx = 0, cy = 0;
+    let stars = [], globePts = [], orbits = [];
+    let elapsed = 0, last = 0, raf = null, visible = true;
+    let shooting = null, nextShoot = 3.4, resizeTimer = null;
+    const mouse = {x:0, y:0, tx:0, ty:0};
+    const TAU = Math.PI * 2;
+    const rand = (a, b) => a + Math.random() * (b - a);
+
+    function build(){
+      w = hero.clientWidth || window.innerWidth;
+      h = hero.clientHeight || window.innerHeight;
+      if(w < 2 || h < 2) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      R = Math.min(Math.max(w * 0.46, 280), 640);
+      cx = w * 0.5;
+      const topRatio = w < 600 ? 0.625 : 0.595;
+      cy = h * topRatio + R;
+
+      const starCount = Math.round(Math.min(250, Math.max(95, (w * h) / 6400)));
+      stars = [];
+      for(let i = 0; i < starCount; i++){
+        stars.push({
+          x: Math.random() * w,
+          y: Math.random() * h * 0.86,
+          r: rand(0.35, 1.4),
+          a: rand(0.22, 0.86),
+          depth: rand(0.25, 1),
+          phase: rand(0, TAU),
+          tw: rand(0.6, 2.0),
+          big: Math.random() < 0.055
+        });
+      }
+
+      globePts = [];
+      const latStep = w < 700 ? 4.4 : 3.5;
+      const lonStep = w < 700 ? 6.8 : 4.8;
+      let rowIndex = 0;
+      for(let lat = -86; lat <= 86; lat += latStep, rowIndex++){
+        const phi = lat * Math.PI / 180;
+        const sinPhi = Math.sin(phi), cosPhi = Math.cos(phi);
+        let colIndex = 0;
+        for(let lon = 0; lon < 360; lon += lonStep, colIndex++){
+          globePts.push({
+            sinPhi:sinPhi, cosPhi:cosPhi, theta:lon * Math.PI / 180,
+            tw:rand(0, TAU), k:Math.random(),
+            grid:(rowIndex % 6 === 0) || (colIndex % 10 === 0)
+          });
+        }
+      }
+
+      orbits = [
+        {ox:cx, oy:h * 0.43, rx:Math.max(R * 1.36, w * 0.5), ry:Math.max(R * 0.3, 104), rot:-0.3, speed:0.075, start:0.50, size:2.1, alpha:0.44},
+        {ox:cx, oy:h * 0.36, rx:Math.max(R * 1.86, w * 0.8), ry:Math.max(R * 0.42, 144), rot:-0.19, speed:0.044, start:2.65, size:1.5, alpha:0.3},
+        {ox:cx, oy:h * 0.47, rx:Math.max(R * 1.1, w * 0.42), ry:Math.max(R * 0.24, 82), rot:-0.52, speed:0.1, start:4.45, size:1.7, alpha:0.36}
+      ];
+
+      if(reduced) draw(0);
+    }
+
+    function ellipsePoint(o, a, ox, oy){
+      const c = Math.cos(o.rot), s = Math.sin(o.rot);
+      const ex = Math.cos(a) * o.rx, ey = Math.sin(a) * o.ry;
+      return {x:o.ox + ox + ex * c - ey * s, y:o.oy + oy + ex * s + ey * c};
+    }
+
+    function drawOrbits(t, ox, oy){
+      for(let i = 0; i < orbits.length; i++){
+        const o = orbits[i];
+        ctx.save();
+        ctx.translate(o.ox + ox, o.oy + oy);
+        ctx.rotate(o.rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, o.rx, o.ry, 0, 0, TAU);
+        ctx.strokeStyle = 'rgba(130,156,255,' + (o.alpha * 0.2).toFixed(3) + ')';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+
+        const ang = o.start + t * o.speed;
+        for(let k = 9; k >= 0; k--){
+          const p = ellipsePoint(o, ang - k * 0.062, ox, oy);
+          const q = 1 - k / 10;
+          if(k === 0){
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, o.size, 0, TAU);
+            ctx.fillStyle = 'rgba(236,242,255,' + (0.86 * o.alpha + 0.1).toFixed(3) + ')';
+            ctx.shadowColor = 'rgba(112,146,255,.95)';
+            ctx.shadowBlur = 14;
+            ctx.fill();
+            ctx.restore();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, o.size * (0.3 + q * 0.5), 0, TAU);
+            ctx.fillStyle = 'rgba(176,198,255,' + ((0.05 + q * q * 0.46) * o.alpha).toFixed(3) + ')';
+            ctx.fill();
+          }
+        }
+      }
+    }
+
+    function drawStars(t, ox, oy){
+      for(let i = 0; i < stars.length; i++){
+        const s = stars[i];
+        const tw = reduced ? 1 : 0.66 + 0.34 * Math.sin(t * s.tw + s.phase);
+        const x = s.x + ox * 2.3 * s.depth;
+        const y = s.y + oy * 1.5 * s.depth;
+        const alpha = s.a * tw;
+        if(s.big){
+          ctx.beginPath();
+          ctx.arc(x, y, s.r * 1.18, 0, TAU);
+          ctx.fillStyle = 'rgba(210,224,255,' + alpha.toFixed(3) + ')';
+          ctx.shadowColor = 'rgba(140,170,255,.9)';
+          ctx.shadowBlur = 12;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        } else {
+          ctx.beginPath();
+          ctx.arc(x, y, s.r, 0, TAU);
+          ctx.fillStyle = 'rgba(198,214,255,' + alpha.toFixed(3) + ')';
+          ctx.fill();
+        }
+      }
+    }
+
+    function drawGlobe(t, ox, oy){
+      const gx = cx + ox, gy = cy + oy;
+      const rot = t * 0.055 + mouse.x * 0.055;
+      const tilt = 0.34;
+      const ct = Math.cos(tilt), st = Math.sin(tilt);
+
+      const glow = ctx.createRadialGradient(gx, gy, R * 0.9, gx, gy, R * 1.24);
+      glow.addColorStop(0, 'rgba(70,108,255,0)');
+      glow.addColorStop(0.12, 'rgba(96,132,255,0.24)');
+      glow.addColorStop(0.3, 'rgba(50,86,230,0.12)');
+      glow.addColorStop(1, 'rgba(30,60,190,0)');
+      ctx.save();
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(gx, gy, R * 1.24, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(gx, gy, R, Math.PI * 1.03, Math.PI * 1.97);
+      ctx.strokeStyle = 'rgba(110,145,255,.24)';
+      ctx.lineWidth = 10;
+      ctx.shadowColor = 'rgba(85,120,255,.85)';
+      ctx.shadowBlur = 30;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(gx, gy, R, Math.PI * 1.03, Math.PI * 1.97);
+      ctx.strokeStyle = 'rgba(200,218,255,.55)';
+      ctx.lineWidth = 1.2;
+      ctx.shadowBlur = 0;
+      ctx.stroke();
+      ctx.restore();
+
+      for(let i = 0; i < globePts.length; i++){
+        const p = globePts[i];
+        const th = p.theta + rot;
+        const x3 = p.cosPhi * Math.sin(th);
+        const y3 = p.sinPhi;
+        const z3 = p.cosPhi * Math.cos(th);
+        const yy = y3 * ct - z3 * st;
+        const zz = y3 * st + z3 * ct;
+        if(zz < -0.08) continue;
+        const persp = 0.94 + zz * 0.06;
+        const px = gx + x3 * R * persp;
+        const py = gy - yy * R * persp;
+        if(py > h - 6) continue;
+        const front = Math.max(0, Math.min(1, (zz + 0.08) / 1.08));
+        const tw = reduced ? 1 : 0.86 + 0.14 * Math.sin(t * 1.25 + p.tw);
+        const grid = p.grid;
+        let alpha = ((grid ? 0.27 : 0.17) + front * (grid ? 0.68 : 0.68)) * tw;
+        alpha *= Math.min(1, 0.16 + front * 5.0);
+        if(p.k > 0.966 && !grid){
+          const size = 2.0 + front * 0.8;
+          ctx.beginPath();
+          ctx.arc(px, py, size + 1.3, 0, TAU);
+          ctx.fillStyle = 'rgba(130,165,255,' + (0.18 * front).toFixed(3) + ')';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(px, py, size * 0.62, 0, TAU);
+          ctx.fillStyle = 'rgba(236,243,255,' + Math.min(1, alpha + 0.34).toFixed(3) + ')';
+          ctx.fill();
+        } else {
+          const size = grid ? (1.08 + front * 0.62) : (0.78 + front * 0.58 + p.k * 0.22);
+          const r = Math.round((grid ? 170 : 152) + (grid ? 70 : 78) * front);
+          const g = Math.round((grid ? 194 : 180) + (grid ? 52 : 60) * front);
+          ctx.fillStyle = 'rgba(' + r + ',' + g + ',255,' + alpha.toFixed(3) + ')';
+          ctx.fillRect(px - size * 0.5, py - size * 0.5, size, size);
+        }
+      }
+    }
+
+    function drawShooting(dt){
+      if(reduced) return;
+      if(!shooting && elapsed > nextShoot){
+        shooting = {x:rand(w * 0.12, w * 0.78), y:rand(h * 0.05, h * 0.28), vx:rand(360, 540), vy:rand(150, 220), life:0, dur:rand(0.75, 1.15)};
+        nextShoot = elapsed + rand(4.6, 8.6);
+      }
+      if(!shooting) return;
+      shooting.life += dt;
+      const p = shooting.life / shooting.dur;
+      if(p >= 1){ shooting = null; return; }
+      const headX = shooting.x + shooting.vx * shooting.life;
+      const headY = shooting.y + shooting.vy * shooting.life;
+      const tailX = headX - shooting.vx * 0.16;
+      const tailY = headY - shooting.vy * 0.16;
+      const a = Math.sin(Math.PI * p) * 0.88;
+      const grad = ctx.createLinearGradient(headX, headY, tailX, tailY);
+      grad.addColorStop(0, 'rgba(238,244,255,' + a.toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(140,170,255,0)');
+      ctx.save();
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(headX, headY);
+      ctx.lineTo(tailX, tailY);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(headX, headY, 1.8, 0, TAU);
+      ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
+      ctx.shadowColor = 'rgba(140,170,255,.95)';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function draw(dt){
+      if(w < 2 || h < 2) return;
+      ctx.clearRect(0, 0, w, h);
+      mouse.x += (mouse.tx - mouse.x) * 0.055;
+      mouse.y += (mouse.ty - mouse.y) * 0.055;
+      const ox = mouse.x * 10, oy = mouse.y * 7;
+      drawStars(elapsed, ox, oy);
+      drawOrbits(elapsed, ox * 0.7, oy * 0.7);
+      drawGlobe(elapsed, ox, oy);
+      drawShooting(dt || 0);
+    }
+
+    function frame(now){
+      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+      last = now;
+      elapsed += dt;
+      draw(dt);
+      raf = requestAnimationFrame(frame);
+    }
+
+    function start(){
+      if(raf !== null) return;
+      if(reduced){ elapsed = Math.max(elapsed, 0.9); draw(0); return; }
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function stop(){
+      if(raf !== null){ cancelAnimationFrame(raf); raf = null; }
+    }
+
+    function onResize(){
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function(){
+        build();
+        if(!reduced && visible && raf === null) start();
+      }, 110);
+    }
+
+    hero.addEventListener('pointermove', function(e){
+      const r = hero.getBoundingClientRect();
+      mouse.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
+      mouse.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
+    }, {passive:true});
+    hero.addEventListener('pointerleave', function(){ mouse.tx = 0; mouse.ty = 0; });
+
+    window.addEventListener('resize', onResize, {passive:true});
+    if('ResizeObserver' in window){
+      new ResizeObserver(function(){
+        if(Math.abs(hero.clientWidth - w) > 1 || Math.abs(hero.clientHeight - h) > 1) onResize();
+      }).observe(hero);
+    }
+
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(function(entries){
+        visible = entries[0].isIntersecting;
+        if(visible) start(); else stop();
+      }, {threshold:0.01}).observe(hero);
+    }
+
+    const onMotionChange = function(e){
+      reduced = e.matches;
+      if(reduced){ stop(); elapsed = Math.max(elapsed, 0.9); draw(0); }
+      else if(visible) start();
+    };
+    if(mq.addEventListener) mq.addEventListener('change', onMotionChange);
+    else if(mq.addListener) mq.addListener(onMotionChange);
+
+    build();
+    start();
+  })();
+
+  /* ============================================================
+     Scroll progress, nav, side rail, to-top, reveal
+     ============================================================ */
+  const siteNav = document.getElementById('siteNav');
+  const scrollProgress = document.getElementById('scrollProgress');
+  const toTop = document.getElementById('toTop');
+
+  function onScroll(){
+    const y = window.scrollY || window.pageYOffset || 0;
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    scrollProgress.style.width = (max > 0 ? Math.min(100, Math.max(0, (y / max) * 100)) : 0) + '%';
+    siteNav.classList.toggle('is-scrolled', y > 36);
+    toTop.classList.toggle('is-visible', y > window.innerHeight * 0.78);
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll, {passive:true});
+  onScroll();
+
+  function scrollToTop(){
+    window.scrollTo({top:0, behavior:reduceMotion() ? 'auto' : 'smooth'});
+  }
+  toTop.addEventListener('click', scrollToTop);
+  $$('[data-top]').forEach(function(btn){ btn.addEventListener('click', scrollToTop); });
+
+  // Section spy
+  const SECTION_IDS = ['latest','topics','archive','about'];
+  const visibleSections = new Set();
+  if('IntersectionObserver' in window){
+    const spy = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting) visibleSections.add(en.target.id);
+        else visibleSections.delete(en.target.id);
+      });
+      let current = '';
+      for(let i = 0; i < SECTION_IDS.length; i++){
+        if(visibleSections.has(SECTION_IDS[i])){ current = SECTION_IDS[i]; break; }
+      }
+      $$('[data-section]').forEach(function(el){
+        el.classList.toggle('is-active', el.dataset.section === current);
+      });
+    }, {rootMargin:'-38% 0px -52% 0px', threshold:0});
+    SECTION_IDS.forEach(function(id){
+      const el = document.getElementById(id);
+      if(el) spy.observe(el);
+    });
+  }
+
+  // Reveal on scroll
+  const revealEls = $$('.reveal');
+  if('IntersectionObserver' in window && !reduceMotion()){
+    const revealIO = new IntersectionObserver(function(entries, observer){
+      entries.forEach(function(en){
+        if(!en.isIntersecting) return;
+        const el = en.target;
+        observer.unobserve(el);
+        el.classList.add('in');
+        const d = (parseFloat(getComputedStyle(el).getPropertyValue('--d')) || 0) * 1000;
+        setTimeout(function(){
+          el.classList.remove('reveal', 'in');
+          el.style.removeProperty('--d');
+        }, 900 + d);
+      });
+    }, {threshold:0.12, rootMargin:'0px 0px -6% 0px'});
+    revealEls.forEach(function(el){ revealIO.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.remove('reveal'); el.style.removeProperty('--d'); });
+  }
+
+  // Animated stats
+  const counterEls = $$('[data-count]');
+  function runCounter(el){
+    const target = parseFloat(el.dataset.count);
+    const dec = parseInt(el.dataset.decimals || '0', 10);
+    if(reduceMotion()){ el.textContent = target.toFixed(dec); return; }
+    const dur = 1500, startTime = performance.now();
+    function tick(now){
+      const p = Math.min(1, (now - startTime) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = (target * eased).toFixed(dec);
+      if(p < 1) requestAnimationFrame(tick);
+      else el.textContent = target.toFixed(dec);
+    }
+    requestAnimationFrame(tick);
+  }
+  if('IntersectionObserver' in window && !reduceMotion()){
+    counterEls.forEach(function(el){ el.textContent = (0).toFixed(parseInt(el.dataset.decimals || '0', 10)); });
+    const counterIO = new IntersectionObserver(function(entries, observer){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ observer.unobserve(en.target); runCounter(en.target); }
+      });
+    }, {threshold:0.55});
+    counterEls.forEach(function(el){ counterIO.observe(el); });
+  }
+
+  // Bento spotlight
+  $$('.bento-card').forEach(function(card){
+    card.addEventListener('pointermove', function(e){
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+      card.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+    }, {passive:true});
+  });
+
+  // Agent status loop
+  (function agentLoop(){
+    const line = document.getElementById('agentLine');
+    const status = document.getElementById('agentStatus');
+    if(!line || !status || reduceMotion()) return;
+    const statuses = ['正在整理成大纲…', '正在核对三个论点…', '正在润色开头…', '正在生成编辑批注…'];
+    let i = 0;
+    setInterval(function(){
+      if(document.hidden) return;
+      i = (i + 1) % statuses.length;
+      line.classList.add('is-fading');
+      setTimeout(function(){
+        status.textContent = statuses[i];
+        line.classList.remove('is-fading');
+      }, 220);
+    }, 2800);
+  })();
+
+  /* ============================================================
+     Mobile menu
+     ============================================================ */
+  const menuToggle = document.getElementById('menuToggle');
+  const mobileMenu = document.getElementById('mobileMenu');
+  let menuOpen = false;
+  function setMenu(open){
+    menuOpen = open;
+    menuToggle.setAttribute('aria-expanded', String(open));
+    menuToggle.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+    mobileMenu.classList.toggle('is-open', open);
+    mobileMenu.setAttribute('aria-hidden', String(!open));
+    menuToggle.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-' + (open ? 'close' : 'menu') + '"/></svg>';
+  }
+  menuToggle.addEventListener('click', function(){ setMenu(!menuOpen); });
+  document.addEventListener('click', function(e){
+    if(!menuOpen) return;
+    const path = typeof e.composedPath === 'function' ? e.composedPath() : [];
+    const inside = path.length ? path.indexOf(siteNav) !== -1 : siteNav.contains(e.target);
+    if(!inside) setMenu(false);
+  });
+  $$('[data-mobile-link]').forEach(function(link){
+    link.addEventListener('click', function(){ setMenu(false); });
+  });
+  window.addEventListener('resize', function(){
+    if(window.innerWidth > 899 && menuOpen) setMenu(false);
+  }, {passive:true});
+
+  /* ============================================================
+     Archive filter
+     ============================================================ */
+  const archiveItems = $$('.archive-item');
+  const filterBtns = $$('.filter-btn');
+  const archiveCount = document.getElementById('archiveCount');
+  const archiveEmpty = document.getElementById('archiveEmpty');
+
+  function applyFilter(cat, animate){
+    const btn = filterBtns.find(function(b){ return b.dataset.filter === cat; }) || filterBtns[0];
+    if(!btn) return;
+    cat = btn.dataset.filter;
+    filterBtns.forEach(function(b){
+      const on = b === btn;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', String(on));
+    });
+    let shown = 0;
+    archiveItems.forEach(function(item){
+      const match = cat === 'all' || item.dataset.category === cat;
+      item.classList.toggle('is-hidden', !match);
+      item.classList.remove('is-entering');
+      if(match){
+        shown++;
+        if(animate !== false){
+          void item.offsetWidth;
+          item.classList.add('is-entering');
+        }
+      }
+    });
+    archiveCount.innerHTML = cat === 'all'
+      ? '近期 <b>' + archiveItems.length + '</b> 篇 · 完整归档 48 篇'
+      : escapeHTML(btn.dataset.label) + ' · 近期 <b>' + shown + '</b> 篇';
+    archiveEmpty.style.display = shown ? 'none' : 'block';
+  }
+  filterBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){ applyFilter(btn.dataset.filter); });
+  });
+  $$('[data-topic-filter]').forEach(function(link){
+    link.addEventListener('click', function(){
+      applyFilter(link.dataset.topicFilter, false);
+    });
+  });
+  const latestAllLink = $('.section-latest .link-pill');
+  if(latestAllLink) latestAllLink.addEventListener('click', function(){ applyFilter('all', false); });
+
+  /* ============================================================
+     Reader dialog
+     ============================================================ */
+  const readerDialog = document.getElementById('readerDialog');
+  const readerHero = document.getElementById('readerHero');
+  const readerContent = document.getElementById('readerContent');
+  const readerTags = document.getElementById('readerTags');
+  const readerScroll = document.getElementById('readerScroll');
+  const readerProgressBar = document.getElementById('readerProgressBar');
+  const readerTopLabel = document.getElementById('readerTopLabel');
+  const readerNext = document.getElementById('readerNext');
+  const readerNextTitle = document.getElementById('readerNextTitle');
+  let currentArticle = null;
+
+  function renderReader(a){
+    const cat = CATS[a.cat];
+    readerHero.dataset.cat = a.cat;
+    readerHero.dataset.issue = a.issue;
+    readerHero.innerHTML =
+      '<div class="reader-hero-top"><span class="reader-cat">' + escapeHTML(cat.label) + '</span><span class="reader-issue">ISSUE ' + a.issue + ' · ' + a.date.replace(/\./g, ' / ') + '</span></div>' +
+      '<h1>' + escapeHTML(a.title) + '</h1>' +
+      '<p class="reader-dek">' + escapeHTML(a.dek) + '</p>' +
+      '<div class="reader-meta"><span>文 / ORBIT</span><span>' + a.read + ' 分钟阅读</span><span>约 ' + a.words + ' 字</span></div>';
+    readerContent.innerHTML = a.body;
+    readerTags.innerHTML = a.tags.map(function(t){ return '<span class="tag">#' + escapeHTML(t) + '</span>'; }).join('');
+    readerTopLabel.textContent = cat.en + ' · ' + a.read + ' MIN READ';
+    const idx = ORDER.indexOf(a.id);
+    const next = ARTICLES[ORDER[(idx + 1) % ORDER.length]];
+    readerNext.dataset.next = next.id;
+    readerNextTitle.textContent = next.title;
+  }
+
+  function openReader(id, opts){
+    const a = ARTICLES[id];
+    if(!a) return;
+    opts = opts || {};
+    if(searchDialog.open) searchDialog.close();
+    currentArticle = a;
+    renderReader(a);
+    if(!readerDialog.open) readerDialog.showModal();
+    document.documentElement.classList.add('reader-open');
+    readerScroll.style.scrollBehavior = 'auto';
+    readerScroll.scrollTop = 0;
+    requestAnimationFrame(function(){
+      readerScroll.style.scrollBehavior = '';
+      try{ readerScroll.focus({preventScroll:true}); }catch(err){ readerScroll.focus(); }
+    });
+    readerProgressBar.style.width = '0%';
+    if(opts.updateHash !== false){
+      try{ history.replaceState(null, '', '#read-' + id); }catch(err){}
+    }
+  }
+
+  function closeReader(){
+    if(readerDialog.open) readerDialog.close();
+  }
+
+  document.addEventListener('click', function(e){
+    const trigger = e.target.closest('[data-open-article]');
+    if(!trigger) return;
+    if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openReader(trigger.dataset.openArticle);
+  });
+
+  document.getElementById('readerClose').addEventListener('click', closeReader);
+  document.getElementById('readerBrand').addEventListener('click', function(){
+    closeReader();
+    setTimeout(scrollToTop, 60);
+  });
+  readerNext.addEventListener('click', function(){
+    openReader(readerNext.dataset.next);
+  });
+  readerDialog.addEventListener('close', function(){
+    document.documentElement.classList.remove('reader-open');
+    if(location.hash.indexOf('#read-') === 0){
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(err){}
+    }
+  });
+  readerDialog.addEventListener('click', function(e){
+    if(e.target === readerDialog) closeReader();
+  });
+  readerScroll.addEventListener('scroll', function(){
+    const max = readerScroll.scrollHeight - readerScroll.clientHeight;
+    const p = max > 0 ? Math.min(1, Math.max(0, readerScroll.scrollTop / max)) : 0;
+    readerProgressBar.style.width = (p * 100).toFixed(1) + '%';
+  }, {passive:true});
+
+  /* ============================================================
+     Search dialog
+     ============================================================ */
+  const searchDialog = document.getElementById('searchDialog');
+  const searchInput = document.getElementById('searchInput');
+  const searchResults = document.getElementById('searchResults');
+  const searchCount = document.getElementById('searchCount');
+  let searchHits = [];
+  let searchIndex = 0;
+
+  function renderSearch(q){
+    const query = q.trim().toLowerCase();
+    const terms = query ? query.split(/\s+/).filter(Boolean) : [];
+    searchHits = ORDER.map(function(id){ return ARTICLES[id]; }).filter(function(a){
+      if(!terms.length) return true;
+      const hay = [a.title, a.dek, CATS[a.cat].label, CATS[a.cat].en].concat(a.tags).join(' ').toLowerCase();
+      return terms.every(function(term){ return hay.indexOf(term) !== -1; });
+    });
+    searchIndex = 0;
+    if(!searchHits.length){
+      searchResults.innerHTML = '<div class="search-empty">没有找到与「' + escapeHTML(q.trim()) + '」相关的文章<br><span>试试「设计」「AI」「写作」「阅读」或「Canvas」</span></div>';
+    } else {
+      searchResults.innerHTML = searchHits.map(function(a, i){
+        return '<a class="search-item' + (i === 0 ? ' is-active' : '') + '" role="option" aria-selected="' + (i === 0) + '" data-result-id="' + a.id + '" href="#read-' + a.id + '">' +
+          '<span class="si-cat">' + escapeHTML(CATS[a.cat].en) + '</span>' +
+          '<span class="si-title">' + escapeHTML(a.title) + '</span>' +
+          '<span class="si-read">' + a.read + ' MIN</span>' +
+          '<svg class="si-arrow ico" aria-hidden="true"><use href="#i-arrow-right"/></svg>' +
+        '</a>';
+      }).join('');
+    }
+    searchCount.textContent = searchHits.length + ' 篇文章';
+  }
+
+  function setSearchActive(next){
+    if(!searchHits.length) return;
+    searchIndex = (next + searchHits.length) % searchHits.length;
+    $$('.search-item', searchResults).forEach(function(el, i){
+      const on = i === searchIndex;
+      el.classList.toggle('is-active', on);
+      el.setAttribute('aria-selected', String(on));
+      if(on && el.scrollIntoView) el.scrollIntoView({block:'nearest'});
+    });
+  }
+
+  function openSearch(){
+    if(readerDialog.open) readerDialog.close();
+    if(menuOpen) setMenu(false);
+    if(!searchDialog.open) searchDialog.showModal();
+    searchInput.value = '';
+    renderSearch('');
+    requestAnimationFrame(function(){ searchInput.focus(); });
+  }
+
+  $$('[data-open-search]').forEach(function(btn){
+    btn.addEventListener('click', openSearch);
+  });
+  searchInput.addEventListener('input', function(){ renderSearch(searchInput.value); });
+  $$('[data-search-q]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      searchInput.value = btn.dataset.searchQ;
+      renderSearch(searchInput.value);
+      searchInput.focus();
+    });
+  });
+  searchResults.addEventListener('click', function(e){
+    const item = e.target.closest('[data-result-id]');
+    if(!item) return;
+    e.preventDefault();
+    const id = item.dataset.resultId;
+    searchDialog.close();
+    openReader(id);
+  });
+  searchDialog.addEventListener('keydown', function(e){
+    if(document.activeElement !== searchInput) return;
+    if(e.key === 'ArrowDown'){ e.preventDefault(); setSearchActive(searchIndex + 1); }
+    else if(e.key === 'ArrowUp'){ e.preventDefault(); setSearchActive(searchIndex - 1); }
+    else if(e.key === 'Enter'){
+      e.preventDefault();
+      const a = searchHits[searchIndex];
+      if(a){ searchDialog.close(); openReader(a.id); }
+    }
+  });
+  searchDialog.addEventListener('click', function(e){
+    if(e.target === searchDialog) searchDialog.close();
+  });
+
+  // Global keyboard shortcuts
+  document.addEventListener('keydown', function(e){
+    const key = (e.key || '').toLowerCase();
+    if((e.metaKey || e.ctrlKey) && key === 'k'){
+      e.preventDefault();
+      if(searchDialog.open) searchDialog.close();
+      else openSearch();
+      return;
+    }
+    if(e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey){
+      const t = e.target;
+      const tag = (t && t.tagName ? t.tagName : '').toLowerCase();
+      const typing = tag === 'input' || tag === 'textarea' || (t && t.isContentEditable);
+      if(!typing && !readerDialog.open && !searchDialog.open){
+        e.preventDefault();
+        openSearch();
+      }
+      return;
+    }
+    if(e.key === 'Escape' && menuOpen){
+      setMenu(false);
+      menuToggle.focus();
+    }
+  });
+
+  /* ============================================================
+     Newsletter form (front-end demo validation)
+     ============================================================ */
+  const subscribeForm = document.getElementById('subscribeForm');
+  const emailInput = document.getElementById('emailInput');
+  const subscribeRow = document.getElementById('subscribeRow');
+  const subscribeBtn = document.getElementById('subscribeBtn');
+  const formNote = document.getElementById('formNote');
+  const DEFAULT_NOTE = '已有 12,600+ 位读者 · 发信频率：每周一封';
+
+  subscribeForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const value = emailInput.value.trim();
+    const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+    if(!valid){
+      formNote.textContent = value ? '这个邮箱格式看起来不太对，请检查后再试，例如 hello@example.com。' : '请输入邮箱地址，例如 hello@example.com。';
+      formNote.className = 'form-note is-error';
+      emailInput.setAttribute('aria-invalid', 'true');
+      subscribeRow.classList.remove('is-shake');
+      void subscribeRow.offsetWidth;
+      subscribeRow.classList.add('is-shake');
+      emailInput.focus();
+      return;
+    }
+    emailInput.removeAttribute('aria-invalid');
+    subscribeRow.classList.remove('is-shake');
+    emailInput.value = '';
+    emailInput.disabled = true;
+    emailInput.placeholder = '感谢订阅';
+    subscribeBtn.disabled = true;
+    subscribeBtn.innerHTML = '订阅成功 <svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>';
+    formNote.textContent = '订阅成功（演示）：邮箱已在本地记录，接入邮件服务后即可真实发送。';
+    formNote.className = 'form-note is-success';
+  });
+  emailInput.addEventListener('input', function(){
+    if(emailInput.getAttribute('aria-invalid') === 'true'){
+      emailInput.removeAttribute('aria-invalid');
+      formNote.textContent = DEFAULT_NOTE;
+      formNote.className = 'form-note';
+    }
+  });
+
+  /* ============================================================
+     Deep link: #read-a1 opens the reader on load
+     ============================================================ */
+  (function initFromHash(){
+    const m = location.hash.match(/^#read-(a\d+)$/);
+    if(m && ARTICLES[m[1]]){
+      setTimeout(function(){ openReader(m[1], {updateHash:false}); }, 180);
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
